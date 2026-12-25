@@ -5,9 +5,9 @@ const set=(sel,n)=>{const b=document.querySelector(sel);if(b)b.innerHTML=I(n)};
 set('.fab','edit');set('button[title="Поиск в чате"]','search');set('#rx','x');
 // дуга вложений
 const clip=$('.clip'),file=$('#file'),fan=el('div','fan');fan.hidden=true;document.body.append(fan);
-[['image','Фото и видео',()=>{file.accept='image/*,video/*';file.click()}],['file','Файл',()=>{file.accept='';file.click()}],['tasks','Задачи',()=>K.tasks()],['voice','Диктовка',()=>K.dictate()]].forEach(([icon,name,f],i)=>{
-  const b=el('button','liquid');b.innerHTML=I(icon)+'<small>'+name+'</small>';const a=(90-i*30)*Math.PI/180;
-  b.style.setProperty('--x',Math.cos(a)*150+'px');b.style.setProperty('--y',-Math.sin(a)*150+'px');b.style.animationDelay=i*35+'ms';b.onclick=()=>{fan.hidden=true;f()};fan.append(b)});
+[['image','Фото или видео',()=>{file.accept='image/*,video/*';file.click()}],['file','Файл',()=>{file.accept='';file.click()}],['music','Музыка',()=>{file.accept='audio/*';file.click()}],['tasks','Список задач',()=>K.tasks()],['voice','Диктовка',()=>K.dictate()]].forEach(([icon,name,f],i)=>{
+  const b=el('button','liquid');b.innerHTML=I(icon)+'<small>'+name+'</small>';const a=(90-i*22.5)*Math.PI/180;
+  b.style.setProperty('--x',Math.cos(a)*170+'px');b.style.setProperty('--y',-Math.sin(a)*170+'px');b.style.animationDelay=i*35+'ms';b.onclick=()=>{fan.hidden=true;f()};fan.append(b)});
 clip.addEventListener('click',e=>{if(e.target===file)return;e.preventDefault();const r=clip.getBoundingClientRect();fan.style.left=r.left+'px';fan.style.top=r.top+'px';fan.hidden=!fan.hidden});
 addEventListener('pointerdown',e=>{if(!fan.contains(e.target)&&!clip.contains(e.target))fan.hidden=true});
 // люди: знакомые из чатов и поиск по началу username

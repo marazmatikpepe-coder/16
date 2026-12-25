@@ -25,3 +25,24 @@ dialog input{background:var(--soft);color:var(--fg)}
 dialog.ctx{position:fixed;margin:0;padding:6px;width:260px;gap:0}
 dialog.ctx::backdrop{background:none;backdrop-filter:none}
 dialog.ctx>b,dialog.ctx>button:last-child{display:none}
+aside{position:relative}aside>header>span{display:none!important}
+#chat>header .who{flex:1;min-width:0;color:var(--fg);font-weight:400}#seen{color:var(--mut)}
+#menu>div:not(.reacts) button,dialog.ctx button{display:flex;gap:14px;align-items:center}
+.screen{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;gap:10px;padding:14px 12px 90px;overflow:auto;background:var(--in);border-radius:inherit}
+.screen>*{flex:none}.screen header b{font-size:19px}
+.field,.screen .picker input{padding:13px 16px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}.screen .people{max-height:none}
+.photo,.screen .ava{width:110px;height:110px;border-radius:50%;margin:8px auto;display:grid;place-items:center;background:var(--ac) center/cover;color:#03150c;cursor:pointer}.photo .i{width:36px;height:36px}
+.hint,.screen h3{text-align:center}.hint{color:var(--mut)}
+.screen button.round-next{position:absolute;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;background:var(--ac);color:#03150c;display:grid;place-items:center}
+.screen .person::after{content:'';margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--mut)}.screen .person.sel::after{background:var(--ac);border-color:var(--ac)}
+.card2{display:grid;background:var(--soft);border-radius:18px;padding:6px}.card2 button{display:flex;gap:16px;align-items:center;text-align:left;padding:10px;border-radius:12px}.card2 b,.card2 small{display:block}.card2 b{font-weight:500}.card2 small{color:var(--mut)}
+dialog.side{margin:0 0 0 auto;width:min(370px,100%);max-width:100%;height:100dvh;max-height:100dvh;border-radius:24px 0 0 24px;align-content:start}
+
+@media(min-width:701px){#chat>header{inset:0 max(0px,calc(50% - 390px)) auto}}
+#vcall{display:none!important}
+dialog.sendbox{width:min(420px,94%);padding:12px;grid-template-columns:100%}
+.sendbox header b{flex:1;font-size:18px}.sendbox header button,.capbar button{flex:none;width:44px;height:44px;padding:0;border-radius:22px;display:grid;place-items:center;background:none}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-radius:14px;overflow:auto;max-height:50vh}.album img{width:100%;aspect-ratio:1;object-fit:cover}.album img:only-child{grid-column:1/-1;aspect-ratio:auto;max-height:50vh;object-fit:contain}
+.capbar{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:26px;padding:3px}.capbar .field{flex:1;min-width:0;background:none;border:0}.sendbox .capbar .go{width:58px;background:var(--ac);color:#03150c}
+.spoiler{filter:blur(22px);cursor:pointer}
+dialog.sendbox{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--in)}dialog .pop button{background:none;color:var(--fg)}

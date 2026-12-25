@@ -1,23 +1,96 @@
-const K=window.K,{$,el}=K,d=$('#dlg'),mouse=matchMedia('(pointer:fine)');
+import {upload} from './media.js';
+const K=window.K,{F,db,$,el,toast,run}=K,I=window.icon,d=$('#dlg'),mouse=matchMedia('(pointer:fine)');
 const clamp=(v,max)=>Math.max(8,Math.min(v,max-8));
-// меню чата открывается у курсора
-$('#list').addEventListener('contextmenu',e=>{
-  if(!mouse.matches||!d.open)return;
-  d.classList.add('ctx');
-  d.style.left=clamp(e.clientX,innerWidth-d.offsetWidth)+'px';
-  d.style.top=clamp(e.clientY,innerHeight-d.offsetHeight)+'px';
-});
-d.addEventListener('close',()=>{d.classList.remove('ctx');d.style.left=d.style.top=''});
-d.addEventListener('pointerdown',e=>{const r=d.getBoundingClientRect();if(d.classList.contains('ctx')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()});
-// меню сообщения тоже у курсора
-$('#msgs').addEventListener('contextmenu',e=>{
-  if(!mouse.matches)return;
-  const m=$('#menu');m.style.setProperty('--x',clamp(e.clientX,innerWidth-270)+'px');m.style.setProperty('--y',clamp(e.clientY,innerHeight-470)+'px');
-});
-// круглая кнопка: канал, группа, новое сообщение
-const fab=$('.fab'),create=fab.onclick,pop=el('div','pop');pop.hidden=true;document.body.append(pop);
-const pick=i=>{create();d.querySelectorAll('button')[i].click()};
-for(const [icon,name,f] of [['send','Создать канал',()=>pick(1)],['smile','Создать группу',()=>pick(0)],['edit','Новое сообщение',()=>$('#q').focus()]]){
-  const b=el('button','');b.innerHTML=window.icon(icon)+'<span>'+name+'</span>';b.onclick=()=>{pop.hidden=true;f()};pop.append(b)}
-fab.onclick=()=>{pop.hidden=!pop.hidden;if(pop.hidden)return;const r=fab.getBoundingClientRect();pop.style.left=clamp(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth)+'px';pop.style.top=r.top-pop.offsetHeight-10+'px'};
-addEventListener('pointerdown',e=>{if(!pop.contains(e.target)&&!fab.contains(e.target))pop.hidden=true});
+const P={menu:'M4 6h16M4 12h16M4 18h16',dots:'M12 5h.01M12 12h.01M12 19h.01',horn:'M3 10v4h4l10 5V5L7 10zM20 9v6',group:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-8 12-8 12 0M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',user:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-9 16-9 16 0',camera:'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 8h.01',reply:'M10 6 4 12l6 6M4 12h10a6 6 0 0 1 6 6',fwd:'M14 6l6 6-6 6M20 12H10a6 6 0 0 0-6 6',copy:'M8 8h12v12H8zM16 4H4v12',pin:'M9 3h6l-1 7 4 4H6l4-4zM12 14v7',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',folder:'M3 6h6l2 2h10v11H3z'};
+document.body.insertAdjacentHTML('beforeend','<svg hidden>'+Object.entries(P).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${v}"/></symbol>`).join('')+'</svg>');
+window.ava=n=>{n=String(n||'?');return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="hsl(${n.charCodeAt(0)*47%360} 55% 48%)" d="M0 0h2v2H0z"/><text x="1" y="1.33" font-size=".95" font-family="sans-serif" fill="#fff" text-anchor="middle">${[...n][0].toUpperCase().replace(/[<&]/,'?')}</text></svg>`)};
+const btn=(icon,text,f,c='')=>{const b=el('button',c);b.type='button';b.innerHTML=I(icon);if(text)b.append(el('span','',text));b.onclick=f;return b};
+
+// всплывающее меню
+const pop=el('div','pop');pop.hidden=true;document.body.append(pop);let anchor;
+function menuAt(a,items){if(!pop.hidden&&anchor===a)return hide();hide();anchor=a;
+  pop.replaceChildren(...items.map(([i,t,f])=>btn(i,t,e=>{hide();f(e)})));pop.hidden=false;
+  const r=a.getBoundingClientRect();pop.style.left=clamp(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth)+'px';
+  pop.style.top=(r.top>innerHeight/2?r.top-pop.offsetHeight-10:r.bottom+8)+'px'}
+function hide(){pop.hidden=true;if(anchor===fab)fab.innerHTML=I('edit')}
+addEventListener('pointerdown',e=>{if(!pop.contains(e.target)&&!anchor?.contains(e.target))hide()});
+
+// экраны в левой колонке, как в Telegram
+const scr=el('div','screen');scr.hidden=true;$('aside').append(scr);
+function screen(title,...nodes){const h=el('header','');h.append(btn('back','',()=>scr.hidden=true),el('b','',title));scr.replaceChildren(h,...nodes.filter(Boolean));scr.hidden=false}
+const field=(ph,v='')=>{const i=el('input','field');i.placeholder=ph;i.value=v;i.maxLength=ph.startsWith('Им')?60:200;return i};
+function photo(src){const l=el('label','photo'),i=el('input','');l.innerHTML=I('camera');i.type='file';i.accept='image/*';i.hidden=true;l.append(i);
+  const show=u=>{l.style.backgroundImage=`url("${u}")`};if(src)show(src);
+  i.onchange=run(async()=>{const m=await createImageBitmap(i.files[0]),s=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(m,(m.width-s)/2,(m.height-s)/2,s,s,0,0,192,192);l.value=c.toDataURL('image/webp',.8);show(l.value)});return l}
+function create(type){const g=type==='group',pic=photo(),t=field(g?'Имя группы':'Имя канала'),a=g?null:field('Описание (необязательно)');
+  screen(g?'Создать группу':'Создать канал',pic,t,a,a&&el('small','hint','Можете указать дополнительное описание канала.'),btn('send','',()=>{
+    const title=t.value.trim();if(!title)return toast('Введите название');
+    members(type,{title,...(a?.value.trim()&&{about:a.value.trim()}),...(pic.value&&{avatar:pic.value})})},'round-next'))}
+function members(type,extra){const who=K.picker();
+  screen(type==='group'?'Добавить участников':'Добавить подписчиков',who,btn('check','',run(async()=>{
+    const names={[K.me.uid]:K.me.name,...who.picked},ref=F.doc(F.collection(db,'chats')),data={type,...extra,owner:K.me.uid,admins:[K.me.uid],members:Object.keys(names),names};
+    await F.setDoc(ref,{...data,at:F.serverTimestamp(),last:type==='group'?'Группа создана':'Канал создан'});scr.hidden=true;K.open(null,data.title,{id:ref.id,...data})}),'round-next'))}
+function contacts(){const who=K.picker();who.addEventListener('click',()=>{const [u]=Object.entries(who.picked);if(u){scr.hidden=true;K.open(...u)}});screen('Новое сообщение',who)}
+
+// настройки и профиль
+const card=(...n)=>{const c=el('div','card2');c.append(...n);return c};
+const row=(icon,text,sub,f)=>{const b=btn(icon,'',f),s=el('span','');s.append(el('b','',text),el('small','',sub));b.append(s);return b};
+const settings=run(async()=>{const ref=F.doc(db,'users',K.me.uid),p=(await F.getDoc(ref)).data()||{},img=el('img','ava');img.src=p.avatar||window.ava(p.title||K.me.name);
+  screen('Настройки',img,el('h3','',p.title||K.me.name),el('small','hint','в сети'),
+    card(row('user','@'+K.me.name,'Имя пользователя'),row('info',p.about||'Не указано','О себе')),
+    card(row('edit','Изменить профиль','Фото, имя, о себе',()=>edit(p,ref)),row('moon','Тема','Светлая или тёмная',()=>$('#theme').click()),row('image','Обои','Фон чатов',()=>$('#wall').click()),
+      row('folder','Новая папка','Папки с чатами',()=>{scr.hidden=true;$('.folders [data-own=new]')?.click()}),row('exit','Выйти','Из аккаунта',()=>{scr.hidden=true;$('aside .out').click()})))});
+function edit(p,ref){const pic=photo(p.avatar),n=field('Имя',p.title),a=field('О себе',p.about);
+  screen('Изменить',pic,n,a,btn('check','',run(async()=>{await F.setDoc(ref,{title:n.value.trim()||K.me.name,about:a.value.trim(),...(pic.value&&{avatar:pic.value})},{merge:true});await settings()}),'round-next'))}
+
+// шапки
+const burger=btn('menu','',settings);$('aside>header').prepend(burger);$('#me').onclick=settings;
+const fab=$('.fab');fab.onclick=()=>{menuAt(fab,[['horn','Создать канал',()=>create('channel')],['group','Создать группу',()=>create('group')],['user','Новое сообщение',contacts]]);if(!pop.hidden)fab.innerHTML=I('x')};
+const side=()=>d.classList.add('side');$('#peer').addEventListener('click',side);
+const dots=btn('dots','',()=>menuAt(dots,[
+  ['info','Информация',()=>$('#peer').click()],
+  ['search','Поиск в чате',()=>$('button[title="Поиск в чате"]').click()],
+  ...($('#calls').hidden?[]:[['video','Видеозвонок',()=>$('#vcall').click()]]),
+  ['bell','Уведомления, папки, закрепить',()=>{const r=dots.getBoundingClientRect();$(`#list li[data-id="${K.cid}"]`)?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:r.right-260,clientY:r.bottom}))}],
+  ['exit','Закрыть чат',()=>$('#back').click()]]));
+$('#chat>header').append(dots);
+
+// меню чата и сообщения: у курсора и со значками
+$('#list').addEventListener('click',()=>scr.hidden=true);
+$('#list').addEventListener('contextmenu',e=>{if(!mouse.matches||!d.open)return;d.classList.add('ctx');d.style.left=clamp(e.clientX,innerWidth-d.offsetWidth)+'px';d.style.top=clamp(e.clientY,innerHeight-d.offsetHeight)+'px'});
+d.addEventListener('close',()=>{d.classList.remove('ctx','side','sendbox');d.style.left=d.style.top=''});
+d.addEventListener('pointerdown',e=>{if(pop.contains(e.target))return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
+$('#msgs').addEventListener('contextmenu',e=>{if(!mouse.matches)return;const m=$('#menu');m.style.setProperty('--x',clamp(e.clientX,innerWidth-270)+'px');m.style.setProperty('--y',clamp(e.clientY,innerHeight-470)+'px')});
+const ICONS={'Ответить':'reply','Копировать':'copy','Изменить':'edit','Закрепить':'pin','Открепить':'pin','Переслать':'fwd','Выбрать':'check','Удалить у всех':'trash','Удалить у меня':'trash','Убрать из списка':'trash','Выключить уведомления':'bell','Включить уведомления':'bell','Пометить непрочитанным':'check'};
+for(const box of [$('#menu'),d])new MutationObserver(()=>box.querySelectorAll('button').forEach(b=>{const k=ICONS[b.textContent];if(k&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',I(k))})).observe(box,{childList:true,subtree:true});
+
+// окно отправки, как «N фотографий» в Telegram
+document.querySelector('#i-menu').insertAdjacentHTML('afterend','<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></symbol>');
+const input=$('#file'),single=input.onchange;input.multiple=true;
+const read=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>r.result.length>900000?no(new Error('Файл не загрузился: хранилище недоступно, а для отправки напрямую он слишком большой')):ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+const shrink=async(f,max)=>{const m=await createImageBitmap(f),k=Math.min(1,max/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);return new Promise(ok=>c.toBlob(ok,'image/webp',.85))};
+const store=async(f,small=f)=>{try{return await upload(small)}catch(e){console.warn(e);return read(small===f?f:await shrink(f,1000))}};
+const asFile=async(f,to,peer,text=f.name)=>K.push({type:'file',url:await store(f),text},'📎 '+f.name,to,peer);
+function album(files){let hd=false,spoiler=false;const to=K.cid,peer=K.peer,head=el('header',''),title=el('b',''),grid=el('div','album'),cap=field('Добавить подпись...'),bar=el('div','capbar');
+  const draw=()=>{title.textContent=files.length===1?'1 фотография':'Фотографий: '+files.length;grid.replaceChildren(...files.map(f=>{const i=el('img',spoiler?'spoiler':'');i.src=URL.createObjectURL(f);return i}))};
+  const send=async raw=>{d.close();const text=cap.value.trim();
+    for(const [n,f] of files.entries()){const t=n?'':text;
+      if(raw)await asFile(f,to,peer,t||f.name);
+      else K.push({type:'image',url:await store(f,f.type==='image/gif'?f:new File([await shrink(f,hd?2560:1280)],'photo.webp',{type:'image/webp'})),...(t&&{text:t}),...(spoiler&&{spoiler})},'🖼 '+(t||'Фото'),to,peer)}};
+  const more=btn('dots','',()=>menuAt(more,[
+    ['image','Добавить',()=>{const i=el('input','');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>{files.push(...i.files);draw()};i.click()}],
+    ['file','Отправить все без сжатия',run(()=>send(true))],
+    ['check',hd?'Обычное качество':'Отправить в HD-качестве',()=>{hd=!hd}],
+    ['moon',spoiler?'Убрать спойлер':'Скрыть под спойлер',()=>{spoiler=!spoiler;draw()}]]));
+  head.append(btn('x','',()=>d.close()),title,more);bar.append(cap,btn('send','',run(()=>send(false)),'go'));
+  cap.onkeydown=e=>{if(e.key==='Enter')run(()=>send(false))()};
+  d.classList.add('sendbox');d.replaceChildren(head,grid,bar);d.append(pop);draw();d.showModal()}
+d.addEventListener('close',()=>{hide();document.body.append(pop)});
+input.onchange=run(async e=>{const files=[...input.files];if(!files.length)return;
+  if(input.accept&&files.every(f=>f.type.startsWith('image/'))){input.value='';return album(files)}
+  if(files.length===1&&input.accept.startsWith('image'))return single(e);
+  input.value='';const to=K.cid,peer=K.peer;for(const f of files)await asFile(f,to,peer)});
+const render=K.render;
+K.render=(m,doc)=>{const n=render(m,doc);if(m.type!=='image')return n;
+  if(m.spoiler){n.classList.add('spoiler');n.addEventListener('click',e=>{if(n.classList.contains('spoiler')){e.stopImmediatePropagation();n.classList.remove('spoiler')}},true)}
+  if(!m.text)return n;const w=document.createDocumentFragment();w.append(n,el('div','',m.text));return w};
