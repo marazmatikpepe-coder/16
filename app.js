@@ -30,16 +30,16 @@ async function route(u){
       if(!g)person(o).then(p=>{av.src=p.avatar||'icon192.png';title.textContent=p.title||n});
       const side=el('span','side'),time=el('time',''),sm=el('small','');
       if(c.lastFrom===me.uid&&o!==me.uid){time.innerHTML=window.icon(c._wait?'clock':readBy(c)>=(c.at?.toMillis()??Infinity)?'checks':'check')}
-      time.append(t?t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):'');side.append(time);
+      time.append(t?when(t):'');side.append(time);
       const u=c.unread?.[me.uid];if(u)side.append(el('i','unread',u>99?'99+':u));
       if(c.lastImg?.startsWith('https:')){const i=el('img','thumb');i.src=c.lastImg;sm.append(i)}
       sm.append((c.lastFrom===me.uid?'Вы: ':'')+(c.last||''));
       li.append(av,title,side,sm);
-      li.onclick=()=>{document.querySelector('li.c.on')?.classList.remove('on');li.classList.add('on');open(o,n,g)};return li}));K.filter?.();
+      li.onclick=()=>{document.querySelector('li.c.on')?.classList.remove('on');li.classList.add('on');open(o,n,g)};return li}));$('#back').dataset.n=q.docs.reduce((s,d)=>s+(d.id===cid?0:d.data().unread?.[me.uid]||0),0)||'';K.filter?.();
   },e=>toast(e.code));
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},msgById:id=>document.querySelector(`#msgs [data-id="${id}"]`),get pins(){return pins},open,get chat(){return cid?chat:null},get peer(){return cid?peer:null}};
-const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');await import('./links.js');await import('./design.js');K.listenCalls();
+const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');await import('./links.js');await import('./design.js');await import('./tg.js');K.listenCalls();
 A.onAuthStateChanged(auth,u=>busy||route(u).catch(e=>toast(e.code||e.message)));
 
 const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/email-already-in-use':'Такой аккаунт уже есть','auth/invalid-email':'Проверьте почту или номер','auth/weak-password':'Пароль слишком простой','auth/operation-not-allowed':'Этот способ входа не включён в Firebase','auth/unauthorized-domain':'Добавьте домен сайта в Firebase','permission-denied':'Опубликуйте новые правила Firestore'};
@@ -87,6 +87,9 @@ $('#find').onsubmit=run(async()=>{
 const people=new Map();
 function person(u){if(!people.has(u))people.set(u,F.getDoc(F.doc(db,'users',u)).then(s=>s.data()||{}).catch(()=>({})));return people.get(u)}
 const readBy=c=>Math.max(0,...c.members.filter(x=>x!==me.uid).map(x=>c.read?.[x]?.toMillis()??0));
+const when=t=>Date.now()-t<864e5&&t.getDate()===new Date().getDate()?t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):Date.now()-t<6048e5?t.toLocaleDateString('ru',{weekday:'short'}):t.toLocaleDateString('ru',{day:'2-digit',month:'2-digit',year:'2-digit'});
+function markRead(){const l=docs.at(-1)?.data();if(cid&&l&&l.from!==me.uid&&!document.hidden)F.setDoc(F.doc(db,'chats',cid),{read:{[me.uid]:F.serverTimestamp()},unread:{[me.uid]:0}},{merge:true}).catch(e=>toast(e.code))}
+document.addEventListener('visibilitychange',markRead);
 function open(o,n,g){
   $('#pava').src='icon192.png';
   $('#rx').click();
@@ -99,7 +102,7 @@ function open(o,n,g){
       if(chat.type){$('#peer').textContent=chat.title;setTimeout(()=>{if(cid===id)$('#seen').textContent=chat.members.length+(chat.type==='channel'?' подписчиков':' участников')},700)}pins=s.data()?.pins??[];drawPins();draw()});
     const listen=()=>offMsgs=F.onSnapshot(F.query(F.collection(ref,'messages'),F.orderBy('at'),F.limitToLast(lim)),{includeMetadataChanges:true},q=>{
       docs=q.docs;draw();
-      if(docs.length&&docs.at(-1).data().from!==me.uid&&!document.hidden)F.setDoc(ref,{read:{[me.uid]:F.serverTimestamp()},unread:{[me.uid]:0}},{merge:true});
+      markRead();
     },e=>toast(e.code));
     listen();
     $('#msgs').onscroll=()=>{if($('#msgs').scrollTop<40&&docs.length>=lim){lim+=100;offMsgs();listen()}};
