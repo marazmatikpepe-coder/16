@@ -32,3 +32,10 @@ K.render=(m,d)=>{const n=render(m,d);if(m.type!=='video'||n.tagName!=='VIDEO')re
   const w=el('span','player'),b=el('button',''),bar=el('input','');b.innerHTML=I('play');bar.type='range';bar.value=0;bar.max=1000;
   n.onclick=b.onclick=()=>n.paused?n.play():n.pause();n.onplay=()=>w.classList.add('on');n.onpause=()=>w.classList.remove('on');
   n.ontimeupdate=()=>bar.value=n.currentTime/n.duration*1000||0;bar.oninput=()=>n.currentTime=bar.value/1000*n.duration;w.append(n,b,bar);return w};
+// меню в шапке списка вместо трёх отдельных кнопок
+const head=$('#theme').parentNode,more=el('button','more'),pop=el('div','pop');
+more.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg>';more.title='Меню';head.append(more);pop.hidden=true;document.body.append(pop);
+for(const [icon,name,target] of [['edit','Мой профиль','#me'],['moon','Тема','#theme'],['image','Обои','#wall'],['exit','Выйти','aside .out']]){
+  const src=$(target),b=el('button','');b.innerHTML=I(icon)+'<span>'+name+'</span>';b.onclick=()=>{pop.hidden=true;src.click()};pop.append(b)}
+more.onclick=()=>{const r=more.getBoundingClientRect();pop.style.top=r.bottom+6+'px';pop.style.left=Math.max(8,r.right-210)+'px';pop.hidden=!pop.hidden};
+addEventListener('pointerdown',e=>{if(!pop.contains(e.target)&&!more.contains(e.target))pop.hidden=true});

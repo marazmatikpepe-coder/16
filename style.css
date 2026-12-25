@@ -87,3 +87,52 @@ li.c.pinned b::after{content:'';display:inline-block;width:7px;height:7px;margin
 .player.on button{display:none}.player input{position:absolute;left:10px;bottom:8px;width:calc(100% - 20px)}
 .emoji .tab{font-size:14px;width:100%;padding:8px;border-radius:12px;background:#ffffff16;color:var(--fg)}
 dialog[open]{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}}
+
+/* ===== единый дизайн v9 ===== */
+:root{--panel:#0a1511c7;--line:#ffffff14;--soft:#ffffff0f}
+:root.light{--panel:#ffffffd9;--line:#0c1a1316;--soft:#0c1a130a}
+:root.light input{color-scheme:light}
+#app{gap:12px;padding:12px;grid-template-columns:minmax(300px,380px) 1fr}
+aside{background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 50px #0006;border-radius:30px;padding:14px 10px 10px;gap:8px;overflow:hidden}
+aside>header{padding:0 6px;min-height:44px}
+#me{font-size:0}#me::after{content:'Чаты';font-size:26px;font-weight:800;letter-spacing:-.02em}
+aside header span>button:not(.more){display:none}
+#find{background:var(--soft);border:0;box-shadow:none;border-radius:16px;padding:10px 14px}#find:focus-within{outline:2px solid var(--ac)}
+.folders{gap:2px;padding:2px 0;border-bottom:1px solid var(--line)}
+.folders button{flex:none;border-radius:0;padding:8px 12px 10px;font-weight:600;font-size:14px;color:var(--mut);background:none;border-bottom:3px solid transparent}
+.folders button.on{background:none;color:var(--ac);border-bottom-color:var(--ac)!important}
+#list{gap:2px}#list:empty::after{content:'Пока нет чатов. Найдите человека через поиск.';display:block;padding:40px 24px;text-align:center;color:var(--mut)}
+li.c{padding:10px;border-radius:18px;column-gap:13px}li.c:hover{background:var(--soft)}
+li.c.on{background:linear-gradient(135deg,#0d9a65,#076b47);color:#fff}li.c.on .unread{background:#fff;color:#076b47}
+li.c .av{width:54px;height:54px}li.c b{font-size:16px}li.c small{font-size:14px}
+.fab{width:58px;height:58px;right:18px;bottom:18px;color:#03150c;box-shadow:0 10px 28px #00d67e55;display:grid;place-items:center}button.fab:hover{background-color:var(--ac)}.fab .i{width:25px;height:25px}
+#chat{border-radius:30px}
+#chat>header{border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px #0004;padding:7px 8px 7px 12px}
+#app:not(.open) #chat:has(#send[hidden]) header{visibility:hidden}
+#app:not(.open) #chat:has(#send[hidden]) #msgs::after{content:'Выберите, кому написать';margin:auto;padding:8px 18px;border-radius:20px;background:var(--panel);font-size:14px}
+#msgs{gap:3px;padding:80px max(12px,calc(50% - 370px)) 86px}
+#msgs .m{padding:8px 12px 7px;border-radius:20px;box-shadow:0 2px 8px #0003;line-height:1.38;margin-top:6px}
+#msgs .m.me{color:#fff}:root.light #msgs .m.me{color:var(--fg)}
+#msgs .m:not(.me)+.m:not(.me),#msgs .m.me+.m.me{margin-top:0}
+#msgs .m:not(.me):has(+.m:not(.me)){border-bottom-left-radius:8px}#msgs .m.me:has(+.m.me){border-bottom-right-radius:8px}
+#msgs .m:has(.round,.sticker){background:none;box-shadow:none;color:var(--fg)}
+.day{background:var(--panel);color:var(--fg);font-weight:600;font-size:12px;margin:12px 0 4px}
+.who{color:var(--ac);font-weight:700}
+#send{padding:0 2px 2px}.pill{background:var(--panel);border:1px solid var(--line);min-height:52px;padding:4px}
+#send>button{width:52px;height:52px;background:var(--panel);border:1px solid var(--line)}#send>#go{background:var(--ac);border:0;box-shadow:0 8px 22px #00d67e55}
+dialog{border-radius:28px;background:#0f1d17f2;border:1px solid #ffffff1a;box-shadow:0 30px 80px #000a;padding:18px}
+dialog>b:first-child{font-size:19px;padding:2px 4px}
+dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
+dialog input:focus{outline:2px solid var(--ac)}dialog>button:last-child{background:none;color:#ffffff99}
+.pop{position:fixed;z-index:25;display:grid;gap:2px;padding:6px;border-radius:20px;min-width:200px;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 50px #0008;backdrop-filter:blur(20px);animation:rise .2s}
+.pop button{display:flex;gap:12px;align-items:center;padding:11px 14px;border-radius:14px;text-align:left}.pop button:hover{background:var(--soft)}
+.more{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+@media(max-width:700px){
+#app{padding:0;gap:0;grid-template-columns:100%}aside,#chat{border-radius:0;border:0}
+aside{padding:calc(env(safe-area-inset-top,0px) + 10px) 8px 0}
+#chat>header{inset:calc(env(safe-area-inset-top,0px) + 6px) 8px auto}
+#send{inset:auto 6px calc(env(safe-area-inset-bottom,0px) + 6px);gap:5px}#send>button{width:46px;height:46px}.pill{min-height:46px}
+#msgs{padding:calc(env(safe-area-inset-top,0px) + 76px) 8px calc(env(safe-area-inset-bottom,0px) + 74px)}
+.m{max-width:86%}
+dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+}
