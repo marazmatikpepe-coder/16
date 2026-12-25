@@ -1,9 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function ok() { return request.auth != null && request.auth.token.email_verified; }
+    function ok() { return request.auth != null; }
     match /usernames/{n} {
-      allow get: if ok();
+      allow get: if true;
       allow create: if ok() && n.matches('^[a-z0-9_]{3,20}$') && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.name == n;
     }

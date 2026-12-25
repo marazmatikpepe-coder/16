@@ -6,16 +6,16 @@ const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManage
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);e.className=c;e.textContent=x??'';return e};
 const toast=t=>{$('#toast').textContent=t;setTimeout(()=>$('#toast').textContent='',4000)};
 const run=f=>async e=>{e?.preventDefault();try{await f()}catch(x){console.error(x);toast('Ошибка: '+(x.code||x.message))}};
-const show=id=>['auth','verify','name','app'].forEach(i=>$('#'+i).hidden=i!==id);
+const show=id=>['auth','name','app'].forEach(i=>$('#'+i).hidden=i!==id);
 let me,cid,offList,offMsgs,offChat,read=0,docs=[],known=new Set(),peer;
 const cache=new Map();
+let busy=false;
 const stop=()=>{offList?.();offMsgs?.();offChat?.();cid=null};
 
 async function route(u){
   stop();$('#list').textContent=$('#msgs').textContent='';$('#send').hidden=true;$('#app').classList.remove('open');$('#peer').textContent='Выберите чат';
   me=null;K.listenCalls?.();
   if(!u)return show('auth');
-  if(!u.emailVerified)return show('verify');
   const s=await F.getDoc(F.doc(db,'users',u.uid));
   if(!s.exists())return show('name');
   me={uid:u.uid,name:s.data().name};$('#me').textContent='@'+me.name;show('app');K.listenCalls();
@@ -28,16 +28,44 @@ async function route(u){
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},get peer(){return cid?peer:null}};
 const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');K.listenCalls();
-A.onAuthStateChanged(auth,u=>route(u).catch(e=>toast(e.code||e.message)));
+A.onAuthStateChanged(auth,u=>busy||route(u).catch(e=>toast(e.code||e.message)));
 
-const creds=()=>[auth,$('#em').value.trim(),$('#pw').value];
-$('#in').onclick=run(()=>A.signInWithEmailAndPassword(...creds()));
-$('#up').onclick=run(async()=>{const c=await A.createUserWithEmailAndPassword(...creds());await A.sendEmailVerification(c.user)});
-$('#gg').onclick=run(()=>A.signInWithPopup(auth,new A.GoogleAuthProvider(),A.browserPopupRedirectResolver));
+const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/email-already-in-use':'Такой аккаунт уже есть','auth/invalid-email':'Проверьте почту или номер','auth/weak-password':'Пароль слишком простой','auth/operation-not-allowed':'Этот способ входа не включён в Firebase','auth/unauthorized-domain':'Добавьте домен сайта в Firebase','permission-denied':'Опубликуйте новые правила Firestore'};
+const safe=f=>async e=>{e?.preventDefault();try{await f(e)}catch(x){console.error(x);toast(ERR[x.code]||x.message)}};
+// номер без SMS: храним как служебный адрес, владение номером не проверяется
+function address(v){
+  v=v.trim();if(v.includes('@'))return v;
+  let d=v.replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);
+  if(d.length<10||d.length>15)throw new Error('Введите почту или номер с кодом страны');
+  return d+'@phone.k-messs.invalid';
+}
+const avatarData=async f=>{const i=await createImageBitmap(f),s=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);return c.toDataURL('image/webp',.8)};
+$('#fin').onsubmit=safe(async e=>{const f=e.target.elements;await A.signInWithEmailAndPassword(auth,address(f.login.value),f.pw.value)});
+$('#fup').onsubmit=safe(async e=>{
+  const f=e.target.elements,name=f.user.value.trim().toLowerCase(),btn=e.target.querySelector('.primary');
+  if(f.pw.value!==f.pw2.value)return toast('Пароли не совпадают');
+  if(!f.first.value.trim())return toast('Введите имя');
+  const mail=address(f.login.value),taken=F.doc(db,'usernames',name);
+  btn.disabled=busy=true;
+  try{
+    if((await F.getDoc(taken)).exists())return toast('Username занят');
+    const profile={name,title:(f.first.value.trim()+' '+f.last.value.trim()).trim(),about:f.about.value.trim()};
+    if(f.ava.files[0])profile.avatar=await avatarData(f.ava.files[0]);
+    const {user}=await A.createUserWithEmailAndPassword(auth,mail,f.pw.value);
+    await F.runTransaction(db,async t=>{if((await t.get(taken)).exists())throw new Error('Username занят');t.set(taken,{uid:user.uid});t.set(F.doc(db,'users',user.uid),profile)});
+    e.target.reset();
+  }finally{btn.disabled=busy=false;if(auth.currentUser)await route(auth.currentUser)}
+});
+$('#gg').onclick=safe(()=>A.signInWithPopup(auth,new A.GoogleAuthProvider(),A.browserPopupRedirectResolver));
 $('#gg').hidden=!!window.Capacitor;
-$('#rs').onclick=run(async()=>{await A.sendPasswordResetEmail(auth,$('#em').value.trim());toast('Письмо отправлено')});
-$('#again').onclick=run(async()=>{await A.sendEmailVerification(auth.currentUser);toast('Отправлено')});
-$('#chk').onclick=run(async()=>{const u=auth.currentUser;await u.reload();if(!u.emailVerified)return toast('Почта ещё не подтверждена');await u.getIdToken(true);await route(u)});
+$('#rs').onclick=safe(async()=>{const v=$('#fin').elements.login.value.trim();if(!v.includes('@'))return toast('Сброс пароля работает только по почте. Введите её выше');await A.sendPasswordResetEmail(auth,v);toast('Письмо отправлено')});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;b.parentNode.dataset.on=t;$('#fin').hidden=t!=='in';$('#fup').hidden=t!=='up'});
+if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches)document.querySelectorAll('.tilt').forEach(n=>{
+  const max=n.classList.contains('google')?14:6;
+  n.addEventListener('pointermove',e=>{const r=n.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    n.style.setProperty('--rx',(.5-y)*max+'deg');n.style.setProperty('--ry',(x-.5)*max+'deg');n.style.setProperty('--mx',x*100+'%');n.style.setProperty('--my',y*100+'%')});
+  n.addEventListener('pointerleave',()=>{n.style.setProperty('--rx','0deg');n.style.setProperty('--ry','0deg')});
+});
 document.querySelectorAll('.out').forEach(b=>b.onclick=run(()=>A.signOut(auth)));
 $('#save').onclick=run(async()=>{
   const name=$('#un').value.trim().toLowerCase(),uid=auth.currentUser.uid;
