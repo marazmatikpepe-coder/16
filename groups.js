@@ -24,10 +24,10 @@ async function uid(name){const s=await F.getDoc(F.doc(db,'usernames',name.trim()
 // создание
 const fab=el('button','fab','✏️');fab.title='Создать группу или канал';$('#list').parentNode.append(fab);
 fab.onclick=()=>{
-  const make=type=>{const title=input('Название'),who=input('Участники: username через запятую'),ok=el('button','','Создать');
+  const make=type=>{const title=input('Название'),who=K.picker(),ok=el('button','','Создать');
     const d=dialog(el('b','',type==='group'?'Новая группа':'Новый канал'),title,who,ok);
     ok.onclick=run(async()=>{const t=title.value.trim().slice(0,60);if(!t)return toast('Введите название');
-      const names={[K.me.uid]:K.me.name};for(const n of who.value.split(',').filter(x=>x.trim()))names[await uid(n)]=n.trim().replace('@','').toLowerCase();
+      const names={[K.me.uid]:K.me.name};Object.assign(names,who.picked);
       const ref=F.doc(F.collection(db,'chats')),data={type,title:t,owner:K.me.uid,admins:[K.me.uid],members:Object.keys(names),names};
       await F.setDoc(ref,{...data,at:F.serverTimestamp(),last:type==='group'?'Группа создана':'Канал создан'});d.close();K.open(null,t,{id:ref.id,...data})})};
   const g=el('button','','Новая группа'),c=el('button','','Новый канал');g.onclick=()=>make('group');c.onclick=()=>make('channel');dialog(g,c)};
@@ -35,15 +35,16 @@ fab.onclick=()=>{
 function info(){
   const c=K.chat,ref=F.doc(db,'chats',K.cid),me=K.me.uid,admin=c.admins.includes(me),owner=c.owner===me,nodes=[el('b','',c.title)];
   const act=(t,f)=>{const b=el('button','',t);b.onclick=run(async()=>{await f();$('#dlg').close()});return b};
-  if(admin){const t=input('Название');t.value=c.title;const who=input('Добавить по username');
+  if(admin){const t=input('Название');t.value=c.title;const who=K.picker(c.members);
     nodes.push(t,act('Переименовать',()=>F.updateDoc(ref,{title:t.value.trim().slice(0,60)||c.title})),who,
-      act('Добавить',async()=>{const id=await uid(who.value);await F.updateDoc(ref,{members:F.arrayUnion(id),['names.'+id]:who.value.trim().replace('@','').toLowerCase()})}))}
+      act('Добавить выбранных',async()=>{for(const [id,n] of Object.entries(who.picked))await F.updateDoc(ref,{members:F.arrayUnion(id),['names.'+id]:n})}))}
   if(admin||c.type==='group')for(const m of c.members){
     const row=el('div','row');row.append(el('span','','@'+c.names[m]+(m===c.owner?' · владелец':c.admins.includes(m)?' · админ':'')));
     if(owner&&m!==me)row.append(act(c.admins.includes(m)?'Снять':'В админы',()=>F.updateDoc(ref,{admins:c.admins.includes(m)?F.arrayRemove(m):F.arrayUnion(m)})));
     if(admin&&m!==me&&m!==c.owner&&(owner||!c.admins.includes(m)))row.append(act('Удалить',()=>F.updateDoc(ref,{members:F.arrayRemove(m),admins:F.arrayRemove(m)})));
     nodes.push(row)}
   if(!owner)nodes.push(act('Выйти',async()=>{await F.updateDoc(ref,{members:F.arrayRemove(me)});$('#back').click()}));
+  K.extraInfo?.(nodes,act,c,ref,admin);
   dialog(...nodes)}
 const profile=$('#peer').onclick;$('#peer').onclick=e=>K.chat?.type?info():profile(e);
 // поиск в чате: по тексту и дате среди подгруженных сообщений

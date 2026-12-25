@@ -36,7 +36,7 @@ window.round=(url,dur)=>{
 };
 // капля: кнопка набухает, тянется за пальцем и подпрыгивает
 addEventListener('pointerdown',e=>{
-  const b=e.target.closest('button,.clip');if(!b||b.matches('.tilt,.round'))return;
+  const b=e.target.closest('button,.clip');if(!b||b.matches('.tilt,.round,.fan button'))return;
   const move=m=>{const dx=Math.max(-60,Math.min(60,m.clientX-e.clientX)),dy=Math.max(-60,Math.min(60,m.clientY-e.clientY)),x=Math.abs(dx)/160,y=Math.abs(dy)/160;
     b.style.transform=`translate(${dx*.3}px,${dy*.3}px) scale(${1.12+x-y/2},${1.12+y-x/2})`};
   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);

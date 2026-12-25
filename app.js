@@ -4,7 +4,7 @@ const app=initializeApp({apiKey:"AIzaSyCLB6XlkVlm2EehMnMxTtrI8iRl8IqonIo",authDo
 const auth=A.initializeAuth(app,{persistence:A.indexedDBLocalPersistence});
 const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
 const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);e.className=c;e.textContent=x??'';return e};
-const toast=t=>{$('#toast').textContent=t;setTimeout(()=>$('#toast').textContent='',4000)};
+const toast=t=>{if(t==='permission-denied')t='Нет доступа: опубликуйте новый firestore.rules в Firebase';$('#toast').textContent=t;setTimeout(()=>$('#toast').textContent='',4000)};
 const run=f=>async e=>{e?.preventDefault();try{await f()}catch(x){console.error(x);toast('Ошибка: '+(x.code||x.message))}};
 const show=id=>['auth','name','app'].forEach(i=>$('#'+i).hidden=i!==id);
 let me,cid,offList,offMsgs,offChat,read=0,docs=[],known=new Set(),peer;
@@ -39,7 +39,7 @@ async function route(u){
   },e=>toast(e.code));
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},msgById:id=>document.querySelector(`#msgs [data-id="${id}"]`),get pins(){return pins},open,get chat(){return cid?chat:null},get peer(){return cid?peer:null}};
-const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');K.listenCalls();
+const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');await import('./links.js');await import('./design.js');K.listenCalls();
 A.onAuthStateChanged(auth,u=>busy||route(u).catch(e=>toast(e.code||e.message)));
 
 const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/email-already-in-use':'Такой аккаунт уже есть','auth/invalid-email':'Проверьте почту или номер','auth/weak-password':'Пароль слишком простой','auth/operation-not-allowed':'Этот способ входа не включён в Firebase','auth/unauthorized-domain':'Добавьте домен сайта в Firebase','permission-denied':'Опубликуйте новые правила Firestore'};
@@ -125,7 +125,7 @@ function draw(){
   if(older&&!bottom)box.scrollTop=top+box.scrollHeight-h;else if(bottom||!first||shown.at(-1)?.data().from===me.uid)box.scrollTop=1e9;
 }
 function drawPins(){
-  pinBox.hidden=!pins.length;pinBox.replaceChildren(...pins.slice(-3).map(p=>{const r=el('div','liquid'),t=el('span','','📌 '+p.text),x=el('button','','✕');
+  pinBox.hidden=!pins.length;pinBox.replaceChildren(...pins.slice(-3).map(p=>{const r=el('div','liquid'),t=el('span','',p.text),x=el('button','','✕');
     t.onclick=()=>{const m=K.msgById(p.id);m?m.scrollIntoView({block:'center',behavior:'smooth'}):toast('Пролистайте выше: сообщение ещё не загружено')};
     x.onclick=run(()=>F.updateDoc(F.doc(db,'chats',cid),{pins:F.arrayRemove(p)}));r.append(t,x);return r}));
 }
@@ -133,7 +133,7 @@ function push(data,preview,to=cid,other=peer){
   if(!to)return;
   const ref=F.doc(db,'chats',to),b=F.writeBatch(db),others=(chats.get(to)?.members??[other]).filter(x=>x&&x!==me.uid);
   b.set(F.doc(F.collection(ref,'messages')),{...data,from:me.uid,at:F.serverTimestamp()});
-  b.set(ref,{last:preview.slice(0,80),lastFrom:me.uid,lastImg:['image','sticker'].includes(data.type)&&data.url?.startsWith('https:')?data.url:'',at:F.serverTimestamp(),...(others.length&&{unread:Object.fromEntries(others.map(x=>[x,F.increment(1)]))})},{merge:true});
+  b.set(ref,{last:preview.slice(0,80),lastFrom:me.uid,lastSilent:!!data.silent,lastImg:['image','sticker'].includes(data.type)&&data.url?.startsWith('https:')?data.url:'',at:F.serverTimestamp(),...(others.length&&{unread:Object.fromEntries(others.map(x=>[x,F.increment(1)]))})},{merge:true});
   b.commit().catch(e=>toast(e.code));
 }
 $('#send').onsubmit=run(()=>{const text=$('#text').value.trim();if(!text)return;$('#text').value='';

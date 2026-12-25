@@ -23,12 +23,11 @@ bar.addEventListener('click',e=>{if(e.target.dataset.own===undefined){folder=nul
 function folders(){
   bar.querySelectorAll('[data-own]').forEach(b=>b.remove());
   const add=(text,key,f,color)=>{const b=el('button','',text);b.dataset.own=key;if(color)b.style.borderBottom='3px solid '+color;b.onclick=()=>{bar.querySelector('.on')?.classList.remove('on');b.classList.add('on');f()};bar.append(b);return b};
-  for(const f of P.folders){const b=add(f.icon+' '+f.name,f.id,()=>{folder=f.id;archive=false;base();K.filter()},f.color);
+  for(const f of P.folders){const b=add(f.name,f.id,()=>{folder=f.id;archive=false;base();K.filter()},f.color);
     b.oncontextmenu=e=>{e.preventDefault();dialog(el('b','',f.name),act('Удалить папку',()=>{P.folders=P.folders.filter(x=>x!==f);folder=null;save()}))}}
-  add('🗄 Архив','arch',()=>{folder=null;archive=true;K.filter()});
-  add('＋','new',()=>{const n=el('input',''),i=el('select',''),c=el('input','');n.placeholder='Название папки';c.type='color';c.value='#22c55e';
-    for(const x of ['📁','⭐','🤖','👥','👤','💬','📢'])i.append(el('option','',x));
-    dialog(el('b','','Новая папка'),n,i,c,act('Создать',()=>{if(!n.value.trim())return;P.folders=[...P.folders,{id:'f'+Date.now(),name:n.value.trim().slice(0,20),icon:i.value,color:c.value,chats:[]}];save()}))})}
+  add('Архив','arch',()=>{folder=null;archive=true;K.filter()});
+  add('+','new',()=>{const n=el('input',''),c=el('input','');n.placeholder='Название папки';c.type='color';c.value='#22c55e';
+    dialog(el('b','','Новая папка'),n,c,act('Создать',()=>{if(!n.value.trim())return;P.folders=[...P.folders,{id:'f'+Date.now(),name:n.value.trim().slice(0,20),color:c.value,chats:[]}];save()}))})}
 // меню чата
 function menu(li){
   const id=li.dataset.id,chat=F.doc(db,'chats',id),t=(k,a,b)=>act(P[k].includes(id)?b:a,()=>flip(k,id));
@@ -57,9 +56,9 @@ setInterval(()=>{if(sel.size&&K.cid!==chatId)clear()},300);
 const oldMenu=K.menu;K.menu=(d,m,li,mine)=>{if(sel.size)return;oldMenu(d,m,li,mine);$('#menu').lastElementChild.append(btn('Выбрать',()=>{$('#menu').hidden=true;chatId=K.cid;pick(li)}))};
 // эмодзи и голосовой ввод
 const text=$('#text'),pad=el('div','emoji liquid');pad.hidden=true;$('#send').before(pad);
+const stick=$('#stick'),stickers=stick.onclick,sw=el('button','tab','Стикеры');sw.type='button';sw.onclick=e=>{pad.hidden=true;stickers?.call(stick,e)};pad.append(sw);
+stick.onclick=()=>pad.hidden=!pad.hidden;text.addEventListener('focus',()=>pad.hidden=true);
 const put=s=>text.setRangeText(s,text.selectionStart,text.selectionEnd,'end');
 for(const x of '😀😂🤣😊😍😘😎🤔😐🙄😴😭😡🥳🤯😱👍👎👏🙏💪🤝👀❤️🔥✨🎉💯✅❌⚡🌙☀️🐶🐱🍕🍔☕⚽🎮🚗✈️🏠🎵'.match(/\p{Extended_Pictographic}\uFE0F?/gu)){const b=el('button','',x);b.type='button';b.onclick=()=>put(x);pad.append(b)}
-const tool=(t,title,f)=>{const b=el('button','',t);b.type='button';b.title=title;b.onclick=f;text.before(b)};
-tool('😊','Эмодзи',()=>pad.hidden=!pad.hidden);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR)tool('🗣','Голосовой ввод',()=>{const r=new SR();r.lang='ru-RU';r.onresult=e=>put(e.results[0][0].transcript+' ');r.onerror=e=>toast('Голосовой ввод: '+e.error);r.start();toast('Говорите…')});
+K.dictate=()=>{if(!SR)return toast('Этот браузер не умеет распознавать речь');const r=new SR();r.lang='ru-RU';r.onresult=e=>put(e.results[0][0].transcript+' ');r.onerror=e=>toast('Голосовой ввод: '+e.error);r.start();toast('Говорите…')};

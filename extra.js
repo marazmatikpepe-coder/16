@@ -30,7 +30,7 @@ async function editor(file){
   const wrap=(t,i)=>{const l=el('label','',t);l.append(i);return l};
   const send=btn('Отправить',run(async()=>{send.disabled=true;try{const url=await host(c,1280);if(K.cid!==target)return;K.push({type:'image',url,text:cap.value.trim(),spoiler:sp.checked},cap.value.trim()||'Фото');$('#dlg').close()}finally{send.disabled=false}}));
   draw();
-  dialog(c,l1,l2,l3,l4,color,label,btn('↻ Повернуть',()=>{turn=(turn+1)%4;strokes=[];draw()}),btn('↶ Отменить штрих',()=>{strokes.pop();draw()}),wrap('Квадрат ',sq),wrap('Под спойлер ',sp),cap,send)}
+  dialog(c,l1,l2,l3,l4,color,label,btn('Повернуть',()=>{turn=(turn+1)%4;strokes=[];draw()}),btn('Отменить штрих',()=>{strokes.pop();draw()}),wrap('Квадрат ',sq),wrap('Под спойлер ',sp),cap,send)}
 async function collage(files){
   const target=K.cid,urls=[];toast('Собираю коллаж…');
   for(const f of files){const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);urls.push(await host(c,480))}
@@ -45,19 +45,19 @@ const render=K.render;
 K.render=(m,d)=>{
   if(m.type==='collage'){const g=el('div','collage');for(const u of m.urls){if(!/^(https:|data:image)/.test(u))continue;const i=el('img','');i.src=u;i.onclick=()=>{const b=el('img','full');b.src=u;dialog(b)};g.append(i)}return g}
   if(m.type==='tasks'){const box=el('div','tasks');box.append(el('b','',m.text));
-    m.items.forEach((t,i)=>{const who=m.done?.[i],b=el('button','',(who?'☑ ':'☐ ')+t+(who?' · '+who:''));b.onclick=run(()=>F.updateDoc(d.ref,{['done.'+i]:who?F.deleteField():K.me.name}));box.append(b)});return box}
+    m.items.forEach((t,i)=>{const who=m.done?.[i],b=el('button','',t+(who?' · '+who:''));b.onclick=run(()=>F.updateDoc(d.ref,{['done.'+i]:who?F.deleteField():K.me.name}));b.className=who?'done':'';box.append(b)});return box}
   const n=render(m);
   if(m.type!=='image'||!(m.text||m.spoiler))return n;
   const w=el('span','');if(m.spoiler){n.classList.add('spoiler');n.onclick=()=>n.classList.add('show')}w.append(n);if(m.text)w.append(K.format(m.text));return w};
 // списки задач
-const tb=el('button','','☑');tb.type='button';tb.title='Список задач';$('#text').before(tb);
+const tb={};K.tasks=()=>tb.onclick();
 tb.onclick=()=>{const t=input('text','Название'),a=el('textarea','');a.placeholder='Каждая задача с новой строки';const ok=el('button','','Отправить');
   ok.onclick=()=>{const items=a.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);if(!items.length)return toast('Добавьте задачу');const title=t.value.trim()||'Задачи';K.push({type:'tasks',text:title,items,done:{}},title);$('#dlg').close()};dialog(t,a,ok)};
 // общий поиск
-const sb=el('button','','🔎 Везде');document.querySelector('.folders').before(sb);
+const sb={};K.searchAll=t=>sb.onclick(t);
 const KIND={all:()=>true,media:m=>['image','video','collage','round'].includes(m.type),links:m=>/https?:\/\//.test(m.text||''),files:m=>m.type==='file',voice:m=>m.type==='voice'};
-sb.onclick=()=>{const q=input('search','Искать во всех чатах'),s=el('select',''),res=el('div','results');
-  for(const [v,n] of [['all','Всё'],['media','Медиа'],['links','Ссылки'],['files','Файлы'],['voice','Голосовые']]){const o=el('option','',n);o.value=v;s.append(o)}
+sb.onclick=t=>{const q=input('search','Искать во всех чатах',t||''),s=el('div','chips'),res=el('div','results');
+  for(const [v,n] of [['all','Всё'],['media','Медиа'],['links','Ссылки'],['files','Файлы'],['voice','Голосовые']]){const o=el('button',v==='all'?'on':'',n);o.onclick=()=>{s.value=v;s.querySelector('.on')?.classList.remove('on');o.classList.add('on');go()};s.append(o)}s.value='all';
   let ver=0;
   const go=run(async()=>{const my=++ver,found=[],chats=await F.getDocs(F.query(F.collection(db,'chats'),F.where('members','array-contains',K.me.uid)));
     await Promise.all(chats.docs.map(async c=>{const v=c.data(),o=v.members.find(i=>i!==K.me.uid)??K.me.uid,name=v.type?v.title:v.names[o];
@@ -65,13 +65,13 @@ sb.onclick=()=>{const q=input('search','Искать во всех чатах'),
       for(const d of ms.docs){const m=d.data();if(!m.hidden?.includes(K.me.uid)&&KIND[s.value](m)&&(m.text||'').toLowerCase().includes(q.value.toLowerCase()))found.push({m,name,open:()=>K.open(v.type?null:o,name,v.type?{id:c.id,...v}:null)})}}));
     if(my!==ver)return;
     res.replaceChildren(...found.sort((a,b)=>b.m.at.seconds-a.m.at.seconds).slice(0,50).map(r=>{const b=el('button','',r.name+' · '+r.m.at.toDate().toLocaleDateString('ru')+' — '+(r.m.text||'Вложение').slice(0,60));b.onclick=()=>{$('#dlg').close();r.open()};return b}))});
-  let timer;q.oninput=()=>{clearTimeout(timer);timer=setTimeout(go,400)};s.onchange=go;dialog(q,s,res);go()};
+  let timer;q.oninput=()=>{clearTimeout(timer);timer=setTimeout(go,400)};dialog(q,s,res);go()};
 // мини-плеер
 let media;const bar=el('div','mini liquid');bar.hidden=true;document.body.append(bar);
-const mb=(t,f)=>{const b=el('button','',t);b.onclick=()=>f(b);bar.append(b);return b};
+const mb=(t,f)=>{const b=el('button','',t);if(t==='⏸'||t==='✕')b.innerHTML=window.icon(t==='✕'?'x':'pause');b.onclick=()=>f(b);bar.append(b);return b};
 const play=mb('⏸',()=>media.paused?media.play():media.pause());
 const speed=mb('1×',b=>{const v=[.5,1,1.5,2];media.playbackRate=v[(v.indexOf(media.playbackRate)+1)%4];b.textContent=media.playbackRate+'×'});
 const vol=input('range','',1);vol.max=1;vol.step=.05;vol.oninput=()=>media.volume=+vol.value;bar.append(vol);
 mb('✕',()=>{media.pause();bar.hidden=true});
-K.mini=a=>{if(media&&media!==a)media.pause();media=a;a.volume=+vol.value;bar.hidden=false;play.textContent='⏸';speed.textContent=a.playbackRate+'×';
-  a.onpause=(f=>()=>{f?.();play.textContent='▶'})(a._pause??=a.onpause);a.addEventListener('playing',()=>play.textContent='⏸')};
+K.mini=a=>{if(media&&media!==a)media.pause();media=a;a.volume=+vol.value;bar.hidden=false;play.innerHTML=window.icon('pause');speed.textContent=a.playbackRate+'×';
+  a.onpause=(f=>()=>{f?.();play.innerHTML=window.icon('play')})(a._pause??=a.onpause);a.addEventListener('playing',()=>play.innerHTML=window.icon('pause'))};

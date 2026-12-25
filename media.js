@@ -29,12 +29,12 @@ function trim(f){
 }
 K.render=m=>{
   if(!m.type)return K.format(m.text);
-  if(m.type==='pack'){const b=el('button','','🗂 Набор: '+m.text);b.onclick=run(()=>K.sticker.openPack(m.pack));return b}
+  if(m.type==='pack'){const b=el('button','','Набор: '+m.text);b.onclick=run(()=>K.sticker.openPack(m.pack));return b}
   if(m.type==='sticker'&&m.pack){const w=el('span',''),b=el('button','','⋯');b.onclick=()=>K.sticker.menu(m);w.append(K.sticker.view(m),b);return w}
   if(m.type==='sticker'&&!m.url)return el('span','big',m.text);
   const tag={image:'img',sticker:'img',voice:'audio',video:'video',round:'video',file:'a'}[m.type],n=el(tag,m.type);
   if(!/^(https:|data:)/.test(m.url))return el('span','','Недопустимая ссылка');
-  if(m.type==='file'){n.href=m.url;n.download=m.text;n.textContent='📎 '+m.text;return n}
+  if(m.type==='file'){n.href=m.url;n.download=m.text;n.textContent=m.text;return n}
   if(m.type==='voice')return window.voice(m.url,m.dur);
   if(m.type==='round')return window.round(m.url,m.dur);
   n.src=m.url+(m.from_s||m.to_s?`#t=${m.from_s||0}${m.to_s?','+m.to_s:''}`:'');
