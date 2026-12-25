@@ -70,3 +70,10 @@ dialog.sendbox{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(
 .selbar2 b{margin-right:auto}.selbar2 button{display:flex;gap:6px;align-items:center;padding:10px;border-radius:20px}
 .check{display:flex;gap:10px;align-items:center;padding:6px}dialog .check input{padding:0;width:18px;height:18px}
 @media(max-width:700px){.selbar2{inset:calc(env(safe-area-inset-top,0px) + 6px) 8px auto}.selbar2 button span{display:none}}
+
+#chat>header{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:8px 8px 0!important;gap:8px}
+.hl,.hr,.sbar{display:flex;align-items:center;gap:10px;background:var(--in);border:1px solid var(--line);border-radius:28px;padding:5px 10px;min-height:54px}.hl{flex:1;min-width:0;cursor:pointer}.hr{gap:0;padding:5px}
+.sbar{display:none;flex:1;min-width:0}.searching .sbar{display:flex}.searching .hl,.searching .hr{display:none}.sbar .field{flex:1;min-width:0;border:0;padding:8px}.sbar .day-in{width:34px;background:none;color-scheme:dark}.sbar button{width:34px;height:34px;flex:none}
+.sres{position:absolute;z-index:3;top:70px;left:8px;right:8px;max-height:45%;overflow:auto;background:var(--in);border-radius:18px;padding:6px}.sres button{display:block;width:100%;text-align:left;padding:8px 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sres small{color:var(--mut);margin-right:10px}
+.manage{display:grid;gap:6px;justify-items:stretch}.manage button{text-align:left;padding:12px 14px;border-radius:14px;background:var(--soft)}.manage input{padding:12px;border-radius:14px;background:var(--soft)}.manage .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.manage .row span{flex:1}.infop .save{display:flex;gap:10px;justify-content:center;padding:12px;border-radius:14px;background:var(--ac);color:#03150c}.infop .photo{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:var(--ac) center/cover;align-self:center}
+dialog::backdrop{backdrop-filter:none!important}dialog[open]{animation-duration:.1s}

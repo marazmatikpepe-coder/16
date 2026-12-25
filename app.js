@@ -51,7 +51,7 @@ function address(v){
   if(d.length<10||d.length>15)throw new Error('Введите почту или номер с кодом страны');
   return d+'@phone.k-messs.invalid';
 }
-const avatarData=async f=>{const i=await createImageBitmap(f),s=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);return c.toDataURL('image/webp',.8)};
+const avatarData=async f=>{const i=await createImageBitmap(f),s=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);return (await import('./media.js')).host(c.toDataURL('image/webp',.8))};
 $('#fin').onsubmit=safe(async e=>{const f=e.target.elements;await A.signInWithEmailAndPassword(auth,address(f.login.value),f.pw.value)});
 $('#fup').onsubmit=safe(async e=>{
   const f=e.target.elements,name=f.user.value.trim().toLowerCase(),btn=e.target.querySelector('.primary');
@@ -104,7 +104,7 @@ function open(o,n,g){
       docs=q.docs;draw();
       markRead();
     },e=>toast(e.code));
-    listen();
+    listen();window.K.more=n=>{if(n>lim){lim=n;offMsgs();listen()}};
     $('#msgs').onscroll=()=>{if($('#msgs').scrollTop<40&&docs.length>=lim){lim+=100;offMsgs();listen()}};
   }).catch(e=>toast(e.code));
 }

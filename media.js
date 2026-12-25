@@ -5,12 +5,14 @@ async function shrink(file,max){const i=await createImageBitmap(file),k=Math.min
 const fits=d=>{if(d.length>900000)throw new Error('Слишком большой файл');return d};
 export async function upload(file){
   if(file.size>250e6)throw new Error('Больше 250 МБ');
-  const body=new FormData();body.append('source',file);
-  toast('Загрузка…');
-  const r=await fetch(UPLOAD_URL,{method:'POST',headers:{'X-API-Key':ALLWEBS_KEY},body}),j=await r.json();
-  if(!j.image?.url)throw new Error(j.error?.message||'Сервер не принял файл');
-  return j.image.url;
+  toast('Загрузка…');let err;
+  for(const url of [UPLOAD_URL,'https://tiny-brook-b0a2.rimekekea2.workers.dev/'])try{
+    const body=new FormData();body.append('source',file);
+    const r=await fetch(url,{method:'POST',headers:{'X-API-Key':ALLWEBS_KEY},body}),j=await r.json();
+    if(j.image?.url)return j.image.url;err=j.error?.message||'ответ '+r.status}catch(e){err=e.message}
+  toast('AllWebs не принял файл: '+err);throw new Error(err);
 }
+export async function host(data){try{return await upload(new File([await (await fetch(data)).blob()],'avatar.webp',{type:'image/webp'}))}catch(e){return data}}
 $('#file').onchange=run(async()=>{
   const f=$('#file').files[0];$('#file').value='';if(!f)return;
   if(f.type.startsWith('video/'))return trim(f);
@@ -46,6 +48,6 @@ $('#me').onclick=run(async()=>{
   const ref=F.doc(db,'users',K.me.uid),p=(await F.getDoc(ref)).data();
   const t=el('input'),a=el('input'),f=el('input'),ok=el('button','','Сохранить');t.value=p.title||'';t.placeholder='Имя';a.value=p.about||'';a.placeholder='О себе';f.type='file';f.accept='image/*';
   const d=dialog(avatar(p),el('b','','@'+p.name),t,a,f,ok);
-  ok.onclick=run(async()=>{await F.updateDoc(ref,{title:t.value.slice(0,50),about:a.value.slice(0,200),...(f.files[0]&&{avatar:await shrink(f.files[0],192)})});d.close()});
+  ok.onclick=run(async()=>{await F.updateDoc(ref,{title:t.value.slice(0,50),about:a.value.slice(0,200),...(f.files[0]&&{avatar:await host(await shrink(f.files[0],192))})});d.close()});
 });
 $('#peer').onclick=run(async()=>{if(!K.peer)return;const p=(await F.getDoc(F.doc(db,'users',K.peer))).data();dialog(avatar(p),el('b','',p.title||p.name),el('span','','@'+p.name),el('p','',p.about))});

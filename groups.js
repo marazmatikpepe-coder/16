@@ -34,7 +34,7 @@ fab.onclick=()=>{
 // информация и управление
 function info(){
   const c=K.chat,ref=F.doc(db,'chats',K.cid),me=K.me.uid,admin=c.admins.includes(me),owner=c.owner===me,nodes=[el('b','',c.title)];
-  const act=(t,f)=>{const b=el('button','',t);b.onclick=run(async()=>{await f();$('#dlg').close()});return b};
+  const act=(t,f)=>{const b=el('button','',t);b.onclick=run(async()=>{await f();$('#dlg').close();K.manageDone?.()});return b};
   if(admin){const t=input('Название');t.value=c.title;const who=K.picker(c.members);
     nodes.push(t,act('Переименовать',()=>F.updateDoc(ref,{title:t.value.trim().slice(0,60)||c.title})),who,
       act('Добавить выбранных',async()=>{for(const [id,n] of Object.entries(who.picked))await F.updateDoc(ref,{members:F.arrayUnion(id),['names.'+id]:n})}))}
@@ -45,7 +45,7 @@ function info(){
     nodes.push(row)}
   if(!owner)nodes.push(act('Выйти',async()=>{await F.updateDoc(ref,{members:F.arrayRemove(me)});$('#back').click()}));
   K.extraInfo?.(nodes,act,c,ref,admin);
-  dialog(...nodes)}
+  K.manageView(nodes)}
 const profile=$('#peer').onclick;$('#peer').onclick=e=>K.chat?.type?info():profile(e);
 // поиск в чате: по тексту и дате среди подгруженных сообщений
 const find=el('button','','🔍');find.title='Поиск в чате';$('#calls').before(find);
