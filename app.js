@@ -60,12 +60,6 @@ $('#gg').onclick=safe(()=>A.signInWithPopup(auth,new A.GoogleAuthProvider(),A.br
 $('#gg').hidden=!!window.Capacitor;
 $('#rs').onclick=safe(async()=>{const v=$('#fin').elements.login.value.trim();if(!v.includes('@'))return toast('Сброс пароля работает только по почте. Введите её выше');await A.sendPasswordResetEmail(auth,v);toast('Письмо отправлено')});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;b.parentNode.dataset.on=t;$('#fin').hidden=t!=='in';$('#fup').hidden=t!=='up'});
-if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches)document.querySelectorAll('.tilt').forEach(n=>{
-  const max=n.classList.contains('google')?14:6;
-  n.addEventListener('pointermove',e=>{const r=n.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-    n.style.setProperty('--rx',(.5-y)*max+'deg');n.style.setProperty('--ry',(x-.5)*max+'deg');n.style.setProperty('--mx',x*100+'%');n.style.setProperty('--my',y*100+'%')});
-  n.addEventListener('pointerleave',()=>{n.style.setProperty('--rx','0deg');n.style.setProperty('--ry','0deg')});
-});
 document.querySelectorAll('.out').forEach(b=>b.onclick=run(()=>A.signOut(auth)));
 $('#save').onclick=run(async()=>{
   const name=$('#un').value.trim().toLowerCase(),uid=auth.currentUser.uid;
