@@ -40,20 +40,6 @@ list.addEventListener('contextmenu',e=>{const li=e.target.closest('li');if(li){e
 list.addEventListener('pointerdown',e=>{held=false;const li=e.target.closest('li');if(li&&e.pointerType!=='mouse')hold=setTimeout(()=>{held=true;menu(li)},500)});
 for(const n of ['pointerup','pointermove','pointercancel'])list.addEventListener(n,()=>clearTimeout(hold));
 list.addEventListener('click',e=>{if(held){e.stopPropagation();e.preventDefault();held=false}},true);
-// выбор нескольких сообщений
-const sel=new Set(),panel=el('div','selbar liquid'),msgs=$('#msgs');let chatId;panel.hidden=true;msgs.after(panel);
-const clear=()=>{sel.clear();panel.hidden=true;msgs.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'))};
-const picked=async()=>(await F.getDocs(F.query(F.collection(db,'chats',chatId,'messages'),F.orderBy('at')))).docs.filter(d=>sel.has(d.id));
-function pick(li){const id=li.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);li.classList.toggle('sel',sel.has(id));if(!sel.size)return clear();panel.hidden=false;panel.firstChild.textContent='Выбрано: '+sel.size}
-const btn=(t,f)=>{const b=el('button','',t);b.onclick=run(f);return b};
-panel.append(el('span',''),
-  btn('Копировать',async()=>{await navigator.clipboard.writeText((await picked()).map(d=>d.data().text||'Вложение').join('\n'));clear()}),
-  btn('Переслать',async()=>{const m=(await picked()).map(d=>d.data());clear();await K.forward(m)}),
-  btn('Удалить у меня',async()=>{for(const d of await picked())await F.updateDoc(d.ref,{hidden:F.arrayUnion(K.me.uid)});clear()}),
-  btn('✕',clear));
-msgs.addEventListener('click',e=>{const li=e.target.closest('li.m');if(sel.size&&li){e.stopPropagation();e.preventDefault();pick(li)}},true);
-setInterval(()=>{if(sel.size&&K.cid!==chatId)clear()},300);
-const oldMenu=K.menu;K.menu=(d,m,li,mine)=>{if(sel.size)return;oldMenu(d,m,li,mine);$('#menu').lastElementChild.append(btn('Выбрать',()=>{$('#menu').hidden=true;chatId=K.cid;pick(li)}))};
 // эмодзи и голосовой ввод
 const text=$('#text'),pad=el('div','emoji liquid');pad.hidden=true;$('#send').before(pad);
 const stick=$('#stick'),stickers=stick.onclick,sw=el('button','tab','Стикеры');sw.type='button';sw.onclick=e=>{pad.hidden=true;stickers?.call(stick,e)};pad.append(sw);

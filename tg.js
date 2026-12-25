@@ -32,21 +32,9 @@ function members(type,extra){const who=K.picker();
     await F.setDoc(ref,{...data,at:F.serverTimestamp(),last:type==='group'?'Группа создана':'Канал создан'});scr.hidden=true;K.open(null,data.title,{id:ref.id,...data})}),'round-next'))}
 function contacts(){const who=K.picker();who.addEventListener('click',()=>{const [u]=Object.entries(who.picked);if(u){scr.hidden=true;K.open(...u)}});screen('Новое сообщение',who)}
 
-// настройки и профиль
-const card=(...n)=>{const c=el('div','card2');c.append(...n);return c};
-const row=(icon,text,sub,f)=>{const b=btn(icon,'',f),s=el('span','');s.append(el('b','',text),el('small','',sub));b.append(s);return b};
-const settings=run(async()=>{const ref=F.doc(db,'users',K.me.uid),p=(await F.getDoc(ref)).data()||{},img=el('img','ava');img.src=p.avatar||window.ava(p.title||K.me.name);
-  screen('Настройки',img,el('h3','',p.title||K.me.name),el('small','hint','в сети'),
-    card(row('user','@'+K.me.name,'Имя пользователя'),row('info',p.about||'Не указано','О себе')),
-    card(row('edit','Изменить профиль','Фото, имя, о себе',()=>edit(p,ref)),row('moon','Тема','Светлая или тёмная',()=>$('#theme').click()),row('image','Обои','Фон чатов',()=>$('#wall').click()),
-      row('folder','Новая папка','Папки с чатами',()=>{scr.hidden=true;$('.folders [data-own=new]')?.click()}),row('exit','Выйти','Из аккаунта',()=>{scr.hidden=true;$('aside .out').click()})))});
-function edit(p,ref){const pic=photo(p.avatar),n=field('Имя',p.title),a=field('О себе',p.about);
-  screen('Изменить',pic,n,a,btn('check','',run(async()=>{await F.setDoc(ref,{title:n.value.trim()||K.me.name,about:a.value.trim(),...(pic.value&&{avatar:pic.value})},{merge:true});await settings()}),'round-next'))}
-
 // шапки
-const burger=btn('menu','',settings);$('aside>header').prepend(burger);$('#me').onclick=settings;
+const burger=btn('menu','',()=>menuAt(burger,[['user','Мой профиль',()=>$('#me').click()],['moon','Тема',()=>$('#theme').click()],['image','Обои',()=>$('#wall').click()],['exit','Выйти',()=>$('aside .out').click()]]));$('aside>header').prepend(burger);
 const fab=$('.fab');fab.onclick=()=>{menuAt(fab,[['horn','Создать канал',()=>create('channel')],['group','Создать группу',()=>create('group')],['user','Новое сообщение',contacts]]);if(!pop.hidden)fab.innerHTML=I('x')};
-const side=()=>d.classList.add('side');$('#peer').addEventListener('click',side);
 const dots=btn('dots','',()=>menuAt(dots,[
   ['info','Информация',()=>$('#peer').click()],
   ['search','Поиск в чате',()=>$('button[title="Поиск в чате"]').click()],
@@ -60,9 +48,8 @@ $('#list').addEventListener('click',()=>scr.hidden=true);
 $('#list').addEventListener('contextmenu',e=>{if(!mouse.matches||!d.open)return;d.classList.add('ctx');d.style.left=clamp(e.clientX,innerWidth-d.offsetWidth)+'px';d.style.top=clamp(e.clientY,innerHeight-d.offsetHeight)+'px'});
 d.addEventListener('close',()=>{d.classList.remove('ctx','side','sendbox');d.style.left=d.style.top=''});
 d.addEventListener('pointerdown',e=>{if(pop.contains(e.target))return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
-$('#msgs').addEventListener('contextmenu',e=>{if(!mouse.matches)return;const m=$('#menu');m.style.setProperty('--x',clamp(e.clientX,innerWidth-270)+'px');m.style.setProperty('--y',clamp(e.clientY,innerHeight-470)+'px')});
 const ICONS={'Ответить':'reply','Копировать':'copy','Изменить':'edit','Закрепить':'pin','Открепить':'pin','Переслать':'fwd','Выбрать':'check','Удалить у всех':'trash','Удалить у меня':'trash','Убрать из списка':'trash','Выключить уведомления':'bell','Включить уведомления':'bell','Пометить непрочитанным':'check'};
-for(const box of [$('#menu'),d])new MutationObserver(()=>box.querySelectorAll('button').forEach(b=>{const k=ICONS[b.textContent];if(k&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',I(k))})).observe(box,{childList:true,subtree:true});
+for(const box of [d])new MutationObserver(()=>box.querySelectorAll('button').forEach(b=>{const k=ICONS[b.textContent];if(k&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',I(k))})).observe(box,{childList:true,subtree:true});
 
 // окно отправки, как «N фотографий» в Telegram
 document.querySelector('#i-menu').insertAdjacentHTML('afterend','<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></symbol>');
@@ -94,3 +81,35 @@ const render=K.render;
 K.render=(m,doc)=>{const n=render(m,doc);if(m.type!=='image')return n;
   if(m.spoiler){n.classList.add('spoiler');n.addEventListener('click',e=>{if(n.classList.contains('spoiler')){e.stopImmediatePropagation();n.classList.remove('spoiler')}},true)}
   if(!m.text)return n;const w=document.createDocumentFragment();w.append(n,el('div','',m.text));return w};
+
+// панель «Информация»
+const panel=el('div','infop');panel.hidden=true;document.body.append(panel);
+const shut=()=>{panel.hidden=true;$('#app').classList.remove('info-open')};
+const manage=$('#peer').onclick;
+const info=run(async()=>{const id=K.cid,peer=K.peer,c=K.chat;if(!id)return;
+  const [u,m,pr]=await Promise.all([peer&&F.getDoc(F.doc(db,'users',peer)),F.getDocs(F.query(F.collection(db,'chats',id,'messages'),F.orderBy('at','desc'),F.limit(200))),F.getDoc(F.doc(db,'users',K.me.uid,'prefs','chats'))]);
+  if(K.cid!==id)return;
+  const p=(u&&u.data())||{},all=m.docs.map(x=>x.data()).filter(x=>!x.hidden?.includes(K.me.uid));
+  const head=el('header',''),img=el('img','big-ava');img.src=$('#pava').src;head.append(btn('x','',shut),el('b','','Информация'));
+  if(c?.type)head.append(btn('edit','',e=>manage(e),'end'));
+  const line=(icon,text,label)=>{const r=el('div','irow'),t=el('span','');r.innerHTML=I(icon);t.append(el('b','',text),el('small','',label));r.append(t);return r};
+  let muted=!!pr.data()?.mute?.includes(id);
+  const bell=btn('bell','Уведомления',run(async()=>{muted=!muted;bell.classList.toggle('on',!muted);await F.setDoc(F.doc(db,'users',K.me.uid,'prefs','chats'),{mute:muted?F.arrayUnion(id):F.arrayRemove(id)},{merge:true})}),'irow toggle'+(muted?'':' on'));
+  const box=el('div','card2'),about=p.about||c?.about;
+  if(peer)box.append(line('user','@'+(p.name||''),'Имя пользователя'));
+  if(about)box.append(line('info',about,peer?'О себе':'Описание'));
+  box.append(bell);
+  if(c?.type)box.append(line('group',String(c.members.length),c.type==='channel'?'Подписчики':'Участники'));
+  const tabs=el('nav','itabs'),body=el('div','');
+  const show=(b,media,test)=>{tabs.querySelector('.on')?.classList.remove('on');b.classList.add('on');body.className=media?'igrid':'ilist';
+    const found=all.filter(test);
+    body.replaceChildren(...(found.length?found.map(x=>{
+      if(!media){if(x.type)return K.render(x);const url=x.text.match(/https?:\/\/\S+/)[0],a=el('a','',url);a.href=url;a.target='_blank';a.rel='noopener';return a}
+      const n=el(x.type==='image'?'img':'video','');n.src=x.url;if(x.spoiler)n.className='spoiler';
+      n.onclick=()=>{const big=n.cloneNode();big.className='';big.controls=true;d.replaceChildren(big);d.showModal()};return n}):[el('small','hint','Здесь пока пусто')]))};
+  for(const [name,media,test] of [['Медиа',true,x=>['image','video','round'].includes(x.type)],['Файлы',false,x=>x.type==='file'],['Ссылки',false,x=>!x.type&&/https?:\/\/\S/.test(x.text||'')],['Голосовые',false,x=>x.type==='voice']]){
+    const b=el('button','',name);b.onclick=()=>show(b,media,test);tabs.append(b);if(media)show(b,media,test)}
+  panel.replaceChildren(head,img,el('h3','',$('#peer').textContent),el('small','hint',$('#seen').textContent),box,tabs,body);
+  panel.hidden=false;$('#app').classList.add('info-open')});
+$('#peer').onclick=info;$('#pava').onclick=info;
+$('#list').addEventListener('click',shut);$('#back').addEventListener('click',shut);

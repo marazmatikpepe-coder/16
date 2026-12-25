@@ -39,7 +39,7 @@ async function route(u){
   },e=>toast(e.code));
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},msgById:id=>document.querySelector(`#msgs [data-id="${id}"]`),get pins(){return pins},open,get chat(){return cid?chat:null},get peer(){return cid?peer:null}};
-const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');await import('./links.js');await import('./design.js');await import('./tg.js');K.listenCalls();
+const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');await import('./groups.js');await import('./more.js');await import('./extra.js');await import('./links.js');await import('./design.js');await import('./tg.js');await import('./msg.js');K.listenCalls();
 A.onAuthStateChanged(auth,u=>busy||route(u).catch(e=>toast(e.code||e.message)));
 
 const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/email-already-in-use':'Такой аккаунт уже есть','auth/invalid-email':'Проверьте почту или номер','auth/weak-password':'Пароль слишком простой','auth/operation-not-allowed':'Этот способ входа не включён в Firebase','auth/unauthorized-domain':'Добавьте домен сайта в Firebase','permission-denied':'Опубликуйте новые правила Firestore'};
