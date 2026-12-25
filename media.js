@@ -55,8 +55,9 @@ K.render=m=>{
   const tag={image:'img',sticker:'img',voice:'audio',video:'video',round:'video',file:'a'}[m.type],n=el(tag,m.type);
   if(!/^(https:|data:)/.test(m.url))return el('span','','Недопустимая ссылка');
   if(m.type==='file'){n.href=m.url;n.download=m.text;n.textContent='📎 '+m.text;return n}
+  if(m.type==='voice')return window.voice(m.url);
   n.src=m.url+(m.from_s||m.to_s?`#t=${m.from_s||0}${m.to_s?','+m.to_s:''}`:'');
-  if(tag!=='img'){n.controls=true;n.playsInline=true;n.muted=!!m.mute}
+  if(tag!=='img'){n.controls=m.type!=='round';if(m.type==='round')n.onclick=()=>n.paused?n.play():n.pause();n.preload='metadata';n.playsInline=true;n.muted=!!m.mute}
   return n;
 };
 function avatar(p){const i=el('img','ava');i.src=p.avatar?.startsWith('data:')?p.avatar:'icon192.png';return i}

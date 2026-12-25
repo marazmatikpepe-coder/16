@@ -23,7 +23,10 @@ async function route(u){
     known=new Set(q.docs.map(d=>d.id));
     $('#list').replaceChildren(...q.docs.map(d=>d.data()).sort((a,b)=>(b.at?.seconds??1e12)-(a.at?.seconds??1e12)).map(c=>{
       const o=c.members.find(x=>x!==me.uid)??me.uid,n=c.names[o];
-      const li=el('li','c','@'+n);li.append(el('small','',c.last));li.onclick=()=>open(o,n);return li}));
+      const li=el('li','c'+(c.members.join('_')===cid?' on':'')),av=el('img','av'),t=c.at?.toDate();av.src='icon192.png';
+      const title=el('b','',n);person(o).then(p=>{av.src=p.avatar||'icon192.png';title.textContent=p.title||n});
+      li.append(av,title,el('time','',t?t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):''),el('small','',(c.last||'').replace(/^[^\p{L}\p{N}]+/u,'')));
+      li.onclick=()=>{document.querySelector('li.c.on')?.classList.remove('on');li.classList.add('on');open(o,n)};return li}));
   },e=>toast(e.code));
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},get peer(){return cid?peer:null}};
@@ -72,9 +75,12 @@ $('#find').onsubmit=run(async()=>{
   const s=await F.getDoc(F.doc(db,'usernames',n));if(!s.exists())return toast('Не найдено');
   open(s.data().uid,n);$('#q').value='';
 });
+const people=new Map();
+function person(u){if(!people.has(u))people.set(u,F.getDoc(F.doc(db,'users',u)).then(s=>s.data()||{}).catch(()=>({})));return people.get(u)}
 function open(o,n){
+  $('#pava').src='icon192.png';
   offMsgs?.();offChat?.();cid=[me.uid,o].sort().join('_');read=0;docs=[];peer=o;cache.clear();$('#calls').hidden=o===me.uid;$('#msgs').textContent='';
-  $('#peer').textContent='@'+n;$('#send').hidden=false;$('#app').classList.add('open');
+  $('#peer').textContent=n;person(o).then(p=>{if(peer===o){$('#pava').src=p.avatar||'icon192.png';$('#peer').textContent=p.title||n}});$('#send').hidden=false;$('#app').classList.add('open');
   const ref=F.doc(db,'chats',cid),id=cid;
   (known.has(id)?Promise.resolve():F.setDoc(ref,{members:[...new Set([me.uid,o])].sort(),names:{[me.uid]:me.name,[o]:n}},{merge:true})).then(()=>{
     if(cid!==id)return;
@@ -90,8 +96,8 @@ function draw(){
     const m=d.data({serverTimestamps:'estimate'}),mine=m.from===me.uid,key=d.id+(m.edited?.seconds??'')+(m.edited?m.text:'');
     let li=cache.get(key);
     if(!li){li=el('li','m'+(mine?' me':''));li.append(K.render(m),el('small',''));cache.set(key,li)}
-    const st=!mine?'':d.metadata.hasPendingWrites?' 🕓':m.at.toMillis()<=read?' ✓✓':' ✓';
-    li.lastChild.textContent=(m.edited?'изм. ':'')+m.at.toDate().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+st;
+    const st=!mine?'':window.icon(d.metadata.hasPendingWrites?'clock':m.at.toMillis()<=read?'checks':'check');
+    li.lastChild.innerHTML=(m.edited?'изм. ':'')+m.at.toDate().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+st;
     li.ondblclick=!mine?null:()=>{
       if(!m.type){const t=prompt('Изменить сообщение (пусто — удалить)',m.text);if(t===null)return;
         if(t.trim())return F.updateDoc(d.ref,{text:t.trim().slice(0,4000),edited:F.serverTimestamp()}).catch(e=>toast(e.code))}
@@ -111,7 +117,9 @@ function push(data,preview){
 $('#send').onsubmit=run(()=>{const text=$('#text').value.trim();if(!text)return;$('#text').value='';push({text},text)});
 $('#back').onclick=()=>{offMsgs?.();offChat?.();cid=null;$('#app').classList.remove('open')};
 let w=+localStorage.wall||0;
-const paint=()=>{const l=localStorage.theme==='light';document.documentElement.classList.toggle('light',l);$('#chat').style.backgroundImage=`url(w/${l?'l':'d'}${w%12}.webp)`};
+const wide=matchMedia('(orientation:landscape)');
+const paint=()=>{const l=localStorage.theme==='light';document.documentElement.classList.toggle('light',l);$('#app').style.backgroundImage=`url(w/${l?'l':'d'}${w%12}${wide.matches?'-h':''}.webp)`};
+wide.onchange=paint;
 $('#theme').onclick=()=>{localStorage.theme=localStorage.theme==='light'?'dark':'light';paint()};
 $('#wall').onclick=()=>{localStorage.wall=++w;paint()};paint();
 if('serviceWorker' in navigator&&!window.Capacitor)navigator.serviceWorker.register('sw.js');
