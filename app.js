@@ -30,7 +30,7 @@ async function route(u){
   },e=>toast(e.code));
 }
 window.K={F,db,$,el,toast,run,push,get me(){return me},get cid(){return cid},get peer(){return cid?peer:null}};
-const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');K.listenCalls();
+const K=window.K;await import('./media.js');await import('./call.js');await import('./stickers.js');await import('./chat.js');K.listenCalls();
 A.onAuthStateChanged(auth,u=>busy||route(u).catch(e=>toast(e.code||e.message)));
 
 const ERR={'auth/invalid-credential':'Неверный логин или пароль','auth/email-already-in-use':'Такой аккаунт уже есть','auth/invalid-email':'Проверьте почту или номер','auth/weak-password':'Пароль слишком простой','auth/operation-not-allowed':'Этот способ входа не включён в Firebase','auth/unauthorized-domain':'Добавьте домен сайта в Firebase','permission-denied':'Опубликуйте новые правила Firestore'};
@@ -79,6 +79,7 @@ const people=new Map();
 function person(u){if(!people.has(u))people.set(u,F.getDoc(F.doc(db,'users',u)).then(s=>s.data()||{}).catch(()=>({})));return people.get(u)}
 function open(o,n){
   $('#pava').src='icon192.png';
+  $('#rx').click();
   offMsgs?.();offChat?.();cid=[me.uid,o].sort().join('_');read=0;docs=[];peer=o;cache.clear();$('#calls').hidden=o===me.uid;$('#msgs').textContent='';
   $('#peer').textContent=n;person(o).then(p=>{if(peer===o){$('#pava').src=p.avatar||'icon192.png';$('#peer').textContent=p.title||n}});$('#send').hidden=false;$('#app').classList.add('open');
   const ref=F.doc(db,'chats',cid),id=cid;
@@ -93,16 +94,17 @@ function open(o,n){
 }
 function draw(){
   const box=$('#msgs'),items=docs.map(d=>{
-    const m=d.data({serverTimestamps:'estimate'}),mine=m.from===me.uid,key=d.id+(m.edited?.seconds??'')+(m.edited?m.text:'');
+    const m=d.data({serverTimestamps:'estimate'}),mine=m.from===me.uid,key=d.id+(m.edited?m.text:'')+JSON.stringify(m.re??'');
     let li=cache.get(key);
-    if(!li){li=el('li','m'+(mine?' me':''));li.append(K.render(m),el('small',''));cache.set(key,li)}
+    if(!li){li=el('li','m'+(mine?' me':''));if(m.reply)li.append(el('blockquote','',m.reply.text));li.append(K.render(m));if(m.re)li.append(el('div','re',Object.values(m.re).slice(0,3).join(' ')));li.append(el('small',''));cache.set(key,li)}
     const st=!mine?'':window.icon(d.metadata.hasPendingWrites?'clock':m.at.toMillis()<=read?'checks':'check');
     li.lastChild.innerHTML=(m.edited?'изм. ':'')+m.at.toDate().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})+st;
-    li.ondblclick=!mine?null:()=>{
-      if(!m.type){const t=prompt('Изменить сообщение (пусто — удалить)',m.text);if(t===null)return;
-        if(t.trim())return F.updateDoc(d.ref,{text:t.trim().slice(0,4000),edited:F.serverTimestamp()}).catch(e=>toast(e.code))}
-      if(confirm('Удалить сообщение?'))F.deleteDoc(d.ref)};
+    li.oncontextmenu=e=>{e.preventDefault();K.menu(d,m,li,mine)};li.ondblclick=li.oncontextmenu;
+    li.onpointerdown=e=>{if(e.pointerType!=='mouse'){const t=setTimeout(()=>K.menu(d,m,li,mine),450),stop=()=>clearTimeout(t);li.onpointerup=li.onpointercancel=li.onpointermove=stop}};
     return li});
+  let day='',n=0;
+  for(const d of docs){const t=d.data({serverTimestamps:'estimate'}).at.toDate(),k=t.toDateString();
+    if(k!==day){day=k;let c=cache.get(k);if(!c){const now=new Date();c=el('li','day',k===now.toDateString()?'Сегодня':k===new Date(now-864e5).toDateString()?'Вчера':t.toLocaleDateString('ru',{day:'numeric',month:'long'}));cache.set(k,c)}items.splice(n,0,c);n++}n++}
   items.forEach((li,i)=>{if(box.children[i]!==li)box.insertBefore(li,box.children[i]??null)});
   while(box.children.length>items.length)box.lastChild.remove();
   box.scrollTop=1e9;
@@ -114,7 +116,9 @@ function push(data,preview){
   b.set(ref,{last:preview.slice(0,80),at:F.serverTimestamp()},{merge:true});
   b.commit().catch(e=>toast(e.code));
 }
-$('#send').onsubmit=run(()=>{const text=$('#text').value.trim();if(!text)return;$('#text').value='';push({text},text)});
+$('#send').onsubmit=run(()=>{const text=$('#text').value.trim();if(!text)return;$('#text').value='';
+  if(K.edit)F.updateDoc(K.edit,{text,edited:F.serverTimestamp()}).catch(e=>toast(e.code));else push(K.reply?{text,reply:K.reply}:{text},text);
+  $('#rx').click()});
 $('#back').onclick=()=>{offMsgs?.();offChat?.();cid=null;$('#app').classList.remove('open')};
 let w=+localStorage.wall||0;
 const wide=matchMedia('(orientation:landscape)');

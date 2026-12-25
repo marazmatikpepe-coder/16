@@ -27,26 +27,6 @@ function trim(f){
   const d=dialog(v,a,b,ml,go);
   go.onclick=run(async()=>{go.disabled=true;try{const url=await upload(f);K.push({type:'video',url,from_s:+a.value||0,to_s:+b.value||0,mute:m.checked},'🎬 Видео');d.close()}finally{go.disabled=false}});
 }
-let rec;
-async function record(video,btn){
-  if(rec)return rec.stop();
-  const s=await navigator.mediaDevices.getUserMedia({audio:true,video:video&&{width:480,height:480,facingMode:'user'}});
-  const parts=[],target=K.cid;rec=new MediaRecorder(s,{audioBitsPerSecond:24000,videoBitsPerSecond:1000000});
-  rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=run(async()=>{clearTimeout(timer);s.getTracks().forEach(t=>t.stop());btn.classList.remove('on');const type=rec.mimeType;rec=null;
-    if(K.cid!==target)return toast('Запись отменена');
-    if(!video)return K.push({type:'voice',url:fits(await dataURL(new Blob(parts,{type})))},'🎤 Голосовое');
-    const mime=type.split(';')[0],file=new File(parts,'round.'+(mime.includes('mp4')?'mp4':'webm'),{type:mime});
-    let url;
-    try{url=await upload(file)}
-    catch(e){url=await dataURL(file);if(url.length>900000)throw new Error('AllWebs не принял кружок: '+e.message)}
-    if(K.cid!==target)return toast('Чат сменился, кружок не отправлен');
-    K.push({type:'round',url},'⭕ Видеосообщение')});
-  const timer=setTimeout(()=>rec?.stop(),video?60000:120000);
-  rec.start();btn.classList.add('on');toast('Идёт запись. Нажмите ещё раз, чтобы отправить');
-}
-$('#mic').onclick=run(()=>record(false,$('#mic')));
-$('#cam').onclick=run(()=>record(true,$('#cam')));
 K.render=m=>{
   if(!m.type)return el('span','',m.text);
   if(m.type==='pack'){const b=el('button','','🗂 Набор: '+m.text);b.onclick=run(()=>K.sticker.openPack(m.pack));return b}
@@ -55,7 +35,8 @@ K.render=m=>{
   const tag={image:'img',sticker:'img',voice:'audio',video:'video',round:'video',file:'a'}[m.type],n=el(tag,m.type);
   if(!/^(https:|data:)/.test(m.url))return el('span','','Недопустимая ссылка');
   if(m.type==='file'){n.href=m.url;n.download=m.text;n.textContent='📎 '+m.text;return n}
-  if(m.type==='voice')return window.voice(m.url);
+  if(m.type==='voice')return window.voice(m.url,m.dur);
+  if(m.type==='round')return window.round(m.url,m.dur);
   n.src=m.url+(m.from_s||m.to_s?`#t=${m.from_s||0}${m.to_s?','+m.to_s:''}`:'');
   if(tag!=='img'){n.controls=m.type!=='round';if(m.type==='round')n.onclick=()=>n.paused?n.play():n.pause();n.preload='metadata';n.playsInline=true;n.muted=!!m.mute}
   return n;

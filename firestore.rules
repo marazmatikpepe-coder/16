@@ -50,6 +50,7 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
         allow update: if ok() && member() && resource.data.from == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited']) && request.resource.data.text.size() <= 4000;
+        allow update: if ok() && member() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['re']);
         allow delete: if ok() && member() && resource.data.from == request.auth.uid;
       }
     }
