@@ -34,24 +34,39 @@ service cloud.firestore {
       }
     }
     match /users/{u}/{list}/{item} {
-      allow read, write: if ok() && u == request.auth.uid && list in ['saved','packs'];
+      allow read, write: if ok() && u == request.auth.uid && list in ['saved','packs','prefs'];
     }
     match /chats/{c} {
       function pair(m) { return m.size() in [1,2] && request.auth.uid in m && (c == m[0] + '_' + m[m.size()-1]); }
       allow read: if ok() && request.auth.uid in resource.data.members;
-      allow create: if ok() && pair(request.resource.data.members);
-      allow update: if ok() && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members;
+      function group(d) { return d.get('type','') in ['group','channel']; }
+      allow create: if ok() && ((!group(request.resource.data) && pair(request.resource.data.members))
+        || (group(request.resource.data) && request.resource.data.owner == request.auth.uid && request.auth.uid in request.resource.data.members));
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      allow update: if ok() && request.auth.uid in resource.data.members && (
+        (!group(resource.data) && !group(request.resource.data) && request.resource.data.members == resource.data.members)
+        || (group(resource.data) && (
+          changed().hasOnly(['read','unread'])
+          || (resource.data.type == 'group' && changed().hasOnly(['read','unread','pins','last','lastFrom','lastImg','at']))
+          || (request.auth.uid in resource.data.admins && !changed().hasAny(['type','owner']) && resource.data.owner in request.resource.data.members
+              && (request.auth.uid == resource.data.owner || !changed().hasAny(['admins'])))
+          || (request.auth.uid != resource.data.owner && changed().hasOnly(['members'])
+              && request.resource.data.members == resource.data.members.removeAll([request.auth.uid]))
+        )));
       match /messages/{m} {
         function member() { return request.auth.uid in get(/databases/$(db)/documents/chats/$(c)).data.members; }
         allow read: if ok() && member();
-        allow create: if ok() && member() && request.resource.data.from == request.auth.uid
+        function chat() { return get(/databases/$(db)/documents/chats/$(c)).data; }
+        function admin() { return request.auth.uid in chat().get('admins',[]); }
+        allow create: if ok() && member() && (chat().get('type','') != 'channel' || admin()) && request.resource.data.from == request.auth.uid
           && request.resource.data.get('text','').size() <= 4000 && request.resource.data.get('url','').size() <= 900000
           && request.resource.data.at == request.time;
         allow update: if ok() && member() && resource.data.from == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited']) && request.resource.data.text.size() <= 4000;
         allow update: if ok() && member() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['re']);
-        allow delete: if ok() && member() && resource.data.from == request.auth.uid;
+        allow update: if ok() && member() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden']);
+        allow update: if ok() && member() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
+        allow delete: if ok() && member() && (!(chat().get('type','') in ['group','channel']) || resource.data.from == request.auth.uid || admin());
       }
     }
   }

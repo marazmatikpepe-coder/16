@@ -3,7 +3,7 @@ window.voice=(url,dur)=>{
   const box=document.createElement('span'),a=new Audio(url),b=document.createElement('button'),w=document.createElement('span'),t=document.createElement('em'),c=document.createElement('span');
   box.className='voice';c.className='col';w.className='wave';b.type='button';b.innerHTML=icon('play');t.textContent=clock(dur);
   for(let i=0;i<32;i++){const s=document.createElement('i');s.style.height=5+Math.abs(Math.sin(i*1.7+url.length))*18+'px';w.append(s)}
-  b.onclick=()=>a.paused?a.play():a.pause();a.onplay=()=>b.innerHTML=icon('pause');a.onpause=()=>b.innerHTML=icon('play');
+  b.onclick=()=>a.paused?a.play():a.pause();a.onplay=()=>{b.innerHTML=icon('pause');window.K?.mini?.(a)};a.onpause=()=>b.innerHTML=icon('play');
   a.ontimeupdate=()=>{const d=dur||a.duration,p=a.currentTime/d*32;[...w.children].forEach((s,i)=>s.className=i<p&&!a.ended?'p':'');t.textContent=clock(a.paused||a.ended?d:a.currentTime)};
   c.append(w,t);box.append(b,c);return box;
 };
@@ -30,7 +30,7 @@ window.clock=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padSta
 window.round=(url,dur)=>{
   const b=document.createElement('button'),v=document.createElement('video'),t=document.createElement('em');
   b.type='button';b.className='round';v.src=url+'#t=0.1';v.playsInline=true;v.preload='metadata';t.textContent=clock(dur);
-  b.onclick=()=>v.paused?v.play():v.pause();v.onplay=()=>b.classList.add('play');v.onpause=()=>b.classList.remove('play');
+  b.onclick=()=>v.paused?v.play():v.pause();v.onplay=()=>{b.classList.add('play');window.K?.mini?.(v)};v.onpause=()=>b.classList.remove('play');
   v.ontimeupdate=()=>{const d=dur||v.duration;b.style.setProperty('--p',v.ended?0:v.currentTime/d*100);t.textContent=clock(v.paused||v.ended?d:v.currentTime)};
   b.append(v,t);return b;
 };

@@ -28,7 +28,7 @@ function trim(f){
   go.onclick=run(async()=>{go.disabled=true;try{const url=await upload(f);K.push({type:'video',url,from_s:+a.value||0,to_s:+b.value||0,mute:m.checked},'🎬 Видео');d.close()}finally{go.disabled=false}});
 }
 K.render=m=>{
-  if(!m.type)return el('span','',m.text);
+  if(!m.type)return K.format(m.text);
   if(m.type==='pack'){const b=el('button','','🗂 Набор: '+m.text);b.onclick=run(()=>K.sticker.openPack(m.pack));return b}
   if(m.type==='sticker'&&m.pack){const w=el('span',''),b=el('button','','⋯');b.onclick=()=>K.sticker.menu(m);w.append(K.sticker.view(m),b);return w}
   if(m.type==='sticker'&&!m.url)return el('span','big',m.text);

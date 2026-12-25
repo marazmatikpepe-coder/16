@@ -14,9 +14,14 @@ K.menu=(d,m,li,mine)=>{
   item('Ответить',()=>{K.reply={mine,text:(m.text||'Вложение').slice(0,80)};$('#rt').textContent=K.reply.text;$('#rbar').hidden=false;$('#text').focus()});
   if(m.text)item('Копировать',()=>navigator.clipboard.writeText(m.text));
   if(mine&&!m.type)item('Изменить',()=>{K.edit=d.ref;$('#rt').textContent='Изменение сообщения';$('#rbar').hidden=false;$('#text').value=m.text;$('#text').focus()});
-  if(mine)item('Удалить',()=>F.deleteDoc(d.ref),'danger');
+  const g=K.chat?.type?K.chat:null,admin=!g||g.admins.includes(K.me.uid);
+  const label=m.text||'Вложение',chat=F.doc(db,'chats',K.cid),pinned=K.pins.find(p=>p.id===d.id);
+  if(g?.type!=='channel'||admin)item(pinned?'Открепить':'Закрепить',()=>F.updateDoc(chat,{pins:pinned?F.arrayRemove(pinned):F.arrayUnion({id:d.id,text:label.slice(0,60)})}));
+  item('Переслать',()=>forward(m));
+  item('Удалить у меня',()=>F.updateDoc(d.ref,{hidden:F.arrayUnion(K.me.uid)}),'danger');
+  if(mine||admin)item('Удалить у всех',async()=>{if(pinned)await F.updateDoc(chat,{pins:F.arrayRemove(pinned)});await F.deleteDoc(d.ref)},'danger');
   box.replaceChildren(re,list);box.hidden=false;
-  box.style.setProperty('--x',Math.max(8,Math.min(r.left,innerWidth-270))+'px');box.style.setProperty('--y',Math.max(8,Math.min(r.top,innerHeight-310))+'px');
+  box.style.setProperty('--x',Math.max(8,Math.min(r.left,innerWidth-270))+'px');box.style.setProperty('--y',Math.max(8,Math.min(r.top,innerHeight-470))+'px');
   box.onclick=e=>e.target===box&&close();
 };
 $('#rx').onclick=()=>{if(K.edit)$('#text').value='';K.reply=K.edit=null;$('#rbar').hidden=true};
@@ -45,3 +50,13 @@ async function record(video){
   r.start();
 }
 $('#mic').onclick=run(()=>record(false));$('#cam').onclick=run(()=>record(true));
+
+async function forward(msgs){
+  const list=[].concat(msgs),m=list[0];
+  const q=await F.getDocs(F.query(F.collection(db,'chats'),F.where('members','array-contains',K.me.uid))),dlg=$('#dlg');
+  const names=q.docs.find(c=>c.id===K.cid)?.data().names??{};
+  const btns=q.docs.filter(c=>c.data().type!=='channel'||c.data().admins.includes(K.me.uid)).map(c=>{const v=c.data(),o=v.members.find(x=>x!==K.me.uid)??K.me.uid,b=el('button','',v.type?v.title:'@'+v.names[o]);
+    b.onclick=()=>{for(const {from,at,re,reply,edited,hidden,fwd,...data} of list)K.push({...data,fwd:fwd??names[from]??''},data.text||'Вложение',c.id,o);dlg.close();toast('Переслано')};return b});
+  const x=el('button','','Отмена');x.onclick=()=>dlg.close();dlg.replaceChildren(el('b','','Переслать'),...btns,x);dlg.showModal();
+}
+K.forward=forward;
