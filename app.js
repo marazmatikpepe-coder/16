@@ -88,7 +88,7 @@ const people=new Map();
 function person(u){if(!people.has(u))people.set(u,F.getDoc(F.doc(db,'users',u)).then(s=>s.data()||{}).catch(()=>({})));return people.get(u)}
 const readBy=c=>Math.max(0,...c.members.filter(x=>x!==me.uid).map(x=>c.read?.[x]?.toMillis()??0));
 const when=t=>Date.now()-t<864e5&&t.getDate()===new Date().getDate()?t.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):Date.now()-t<6048e5?t.toLocaleDateString('ru',{weekday:'short'}):t.toLocaleDateString('ru',{day:'2-digit',month:'2-digit',year:'2-digit'});
-function markRead(){const l=docs.at(-1)?.data();if(cid&&l&&l.from!==me.uid&&!document.hidden)F.setDoc(F.doc(db,'chats',cid),{read:{[me.uid]:F.serverTimestamp()},unread:{[me.uid]:0}},{merge:true}).catch(e=>toast(e.code))}
+function markRead(){const l=docs.at(-1)?.data();if(cid&&!document.hidden&&((l&&l.from!==me.uid)||chats.get(cid)?.unread?.[me.uid]))F.setDoc(F.doc(db,'chats',cid),{read:{[me.uid]:F.serverTimestamp()},unread:{[me.uid]:0}},{merge:true}).catch(e=>toast(e.code))}
 document.addEventListener('visibilitychange',markRead);
 function open(o,n,g){
   $('#pava').src=g?.avatar||ava(n);

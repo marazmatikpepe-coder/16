@@ -77,3 +77,9 @@ dialog.sendbox{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(
 .sres{position:absolute;z-index:3;top:70px;left:8px;right:8px;max-height:45%;overflow:auto;background:var(--in);border-radius:18px;padding:6px}.sres button{display:block;width:100%;text-align:left;padding:8px 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sres small{color:var(--mut);margin-right:10px}
 .manage{display:grid;gap:6px;justify-items:stretch}.manage button{text-align:left;padding:12px 14px;border-radius:14px;background:var(--soft)}.manage input{padding:12px;border-radius:14px;background:var(--soft)}.manage .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.manage .row span{flex:1}.infop .save{display:flex;gap:10px;justify-content:center;padding:12px;border-radius:14px;background:var(--ac);color:#03150c}.infop .photo{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:var(--ac) center/cover;align-self:center}
 dialog::backdrop{backdrop-filter:none!important}dialog[open]{animation-duration:.1s}
+
+.vrow{display:flex;gap:12px;align-items:center;cursor:pointer}.vrow video{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.sbar .day-in{font-size:18px}
+.cal{position:absolute;z-index:4;top:70px;right:8px;width:290px;padding:10px;background:var(--in);border:1px solid var(--line);border-radius:20px;box-shadow:0 16px 40px #0008;display:grid;gap:8px}
+.cal header{display:flex;align-items:center}.cal header b{flex:1;text-align:center;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cal-grid small{color:var(--mut)}.cal button{height:34px;border-radius:17px}.cal-grid button:disabled{opacity:.3}.cal-grid .on{background:var(--ac);color:#03150c}

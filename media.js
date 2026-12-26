@@ -51,3 +51,18 @@ $('#me').onclick=run(async()=>{
   ok.onclick=run(async()=>{await F.updateDoc(ref,{title:t.value.slice(0,50),about:a.value.slice(0,200),...(f.files[0]&&{avatar:await host(await shrink(f.files[0],192))})});d.close()});
 });
 $('#peer').onclick=run(async()=>{if(!K.peer)return;const p=(await F.getDoc(F.doc(db,'users',K.peer))).data();dialog(avatar(p),el('b','',p.title||p.name),el('span','','@'+p.name),el('p','',p.about))});
+
+// звук внутри видео с чёрным кадром: AllWebs принимает только картинки и видео
+export function boxed(track,bps=32000){
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),draw=()=>g.fillRect(0,0,64,64);draw();const t=setInterval(draw,200);
+  const v=c.captureStream(5).getVideoTracks()[0],type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+  const r=new MediaRecorder(new MediaStream([track,v]),{mimeType:type,audioBitsPerSecond:bps,videoBitsPerSecond:50000}),parts=[];
+  r.ondataavailable=e=>parts.push(e.data);
+  const done=new Promise(ok=>r.onstop=()=>{clearInterval(t);v.stop();ok(new File(parts,'audio.'+type.slice(6),{type}))});
+  r.start();return{done,stop:()=>{if(r.state!=='inactive')r.stop()}};
+}
+export async function audioToVideo(file){
+  const ac=new AudioContext(),buf=await ac.decodeAudioData(await file.arrayBuffer()),src=ac.createBufferSource(),out=ac.createMediaStreamDestination();
+  src.buffer=buf;src.connect(out);const b=boxed(out.stream.getAudioTracks()[0],128000);src.onended=b.stop;src.start();
+  const f=await b.done;ac.close();return[f,buf.duration];
+}

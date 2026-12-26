@@ -35,15 +35,16 @@ async function record(video){
   const ac=new AudioContext(),an=ac.createAnalyser();ac.createMediaStreamSource(s).connect(an);const buf=new Uint8Array(an.fftSize),wave=$('#rwave');wave.textContent='';
   $('#isle').hidden=false;$('#send').classList.add('rec');$('#preview').hidden=!video;if(video)$('#pv').srcObject=s;
   let send=false;
+  const box=video?null:(await import('./media.js')).boxed(s.getAudioTracks()[0]);
   const tick=setInterval(()=>{const sec=(Date.now()-t0)/1000;$('#rtime').textContent=window.clock(sec);$('#preview').style.setProperty('--p',sec/max*100);
     an.getByteTimeDomainData(buf);const i=el('i');i.style.height=4+Math.min(24,Math.max(...buf.map(v=>Math.abs(v-128)))*.6)+'px';wave.append(i);if(wave.children.length>60)wave.firstChild.remove();
     if(sec>=max){send=true;r.stop()}},100);
   r.ondataavailable=e=>parts.push(e.data);
-  r.onstop=run(async()=>{const dur=(Date.now()-t0)/1000;clearInterval(tick);ac.close();s.getTracks().forEach(t=>t.stop());rec=null;$('#isle').hidden=$('#preview').hidden=true;$('#send').classList.remove('rec');
+  r.onstop=run(async()=>{const dur=(Date.now()-t0)/1000;clearInterval(tick);ac.close();box?.stop();s.getTracks().forEach(t=>t.stop());rec=null;$('#isle').hidden=$('#preview').hidden=true;$('#send').classList.remove('rec');
     if(!send||K.cid!==target||dur<.7)return;
     const type=r.mimeType.split(';')[0],file=new File(parts,(video?'round.':'voice.')+(type.includes('mp4')?'mp4':'webm'),{type});
     let url;
-    if(video){toast('Отправка кружка…');try{url=await (await import('./media.js')).upload(file)}catch(e){console.warn(e)}}
+    try{url=await (await import('./media.js')).upload(box?await box.done:file)}catch(e){console.warn(e)}
     url??=await fits(file);
     if(K.cid===target)K.push({type:video?'round':'voice',url,dur},video?'Видеосообщение':'Голосовое сообщение')});
   $('#rdel').onclick=()=>r.stop();$('#rsend').onclick=()=>{send=true;r.stop()};
